@@ -170,7 +170,18 @@ export async function GET() {
   }
 }
 
+function hasTrustedOrigin(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  try {
+    return origin !== null && new URL(origin).origin === request.nextUrl.origin;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
+  // Only this site's own pages may write to an account (blocks cross-site request forgery).
+  if (!hasTrustedOrigin(request)) return badRequest("This request could not be verified. Reload the app and try again.", 403);
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > 1_000_000) return badRequest("The simulation snapshot is too large.", 413);
 

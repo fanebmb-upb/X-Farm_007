@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Bricolage_Grotesque } from "next/font/google";
 import { I18nProvider } from "@/components/i18n-provider";
 import { LOCALE_COOKIE, parseLocale } from "@/lib/i18n";
@@ -17,9 +17,11 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Romanian by default; a saved choice from the language button is kept in a cookie.
   const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  // The proxy issues a per-request nonce; the theme script needs it to pass the Content-Security-Policy.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang={locale} className={display.variable} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
+      <head><script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
       <body><I18nProvider initialLocale={locale}>{children}</I18nProvider></body>
     </html>
   );

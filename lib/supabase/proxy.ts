@@ -4,9 +4,10 @@ import { isPublicRoute } from "./auth-redirect";
 import { getSupabaseCredentials } from "./env";
 import type { Database } from "./database.types";
 
-export async function updateSupabaseSession(request: NextRequest) {
+/** Refreshes the session; `requestHeaders` rebuilds the headers the page renders with after cookies change. */
+export async function updateSupabaseSession(request: NextRequest, requestHeaders: () => Headers = () => request.headers) {
   const { url, publishableKey } = getSupabaseCredentials();
-  let response = NextResponse.next({ request });
+  let response = NextResponse.next({ request: { headers: requestHeaders() } });
 
   const supabase = createServerClient<Database>(url, publishableKey, {
     cookies: {
@@ -15,7 +16,7 @@ export async function updateSupabaseSession(request: NextRequest) {
       },
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = NextResponse.next({ request: { headers: requestHeaders() } });
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         Object.entries(headers ?? {}).forEach(([name, value]) => response.headers.set(name, value));
       },

@@ -190,3 +190,10 @@ test("integrated growing workflow creates a plant, simulates an alert, irrigates
   assert.match(state.events[0].detail, /4 plants/);
   assert.match(state.events[0].detail, /3 L estimated/);
 });
+
+test("saved demo plants from the English version get their Romanian names, user names stay", () => {
+  const state = createInitialSimulationState(start);
+  const legacy = { ...state, plants: state.plants.map((plant) => plant.id === "tomato-01" ? { ...plant, name: "Tomato" } : plant.id === "pepper-01" ? { ...plant, name: "Pepper", variety: "Bell pepper" } : { ...plant, name: "My basil" }) };
+  const restored = parseSimulationState(JSON.stringify(legacy));
+  assert.deepEqual(restored?.plants.map((plant) => [plant.id, plant.name, plant.variety]), [["tomato-01", "Roșie", "Roma"], ["basil-01", "My basil", "Genovese"], ["pepper-01", "Ardei", "Kapia"]]);
+});

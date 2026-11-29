@@ -362,10 +362,25 @@ export function parseSimulationState(raw: string | null): SimulationState | null
     }
     const automation = value.automation === undefined ? structuredClone(defaultAutomationState) : value.automation;
     if (!isPersistableAutomationState(automation)) return null;
-    return { version: 2, zoneId: ZONE_ID, currentTime: value.currentTime, plants: value.plants as Plant[], readings: value.readings as SensorReading[], history, events: value.events as FarmEvent[], automation, dailyResources: parseDailyResourceLog(value.dailyResources) };
+    return { version: 2, zoneId: ZONE_ID, currentTime: value.currentTime, plants: (value.plants as Plant[]).map(renameLegacyDemoPlant), readings: value.readings as SensorReading[], history, events: value.events as FarmEvent[], automation, dailyResources: parseDailyResourceLog(value.dailyResources) };
   } catch {
     return null;
   }
+}
+
+// Demo plants created before the Romanian interface still carry their English
+// names; rename only those untouched seed plants, never anything the user named.
+const legacyDemoNames: Record<string, { name: string; variety?: [string, string] }> = {
+  "tomato-01": { name: "Tomato" },
+  "basil-01": { name: "Basil" },
+  "pepper-01": { name: "Pepper", variety: ["Bell pepper", "Kapia"] },
+};
+
+function renameLegacyDemoPlant(plant: Plant): Plant {
+  const legacy = legacyDemoNames[plant.id];
+  const seed = initialPlants.find((item) => item.id === plant.id);
+  if (!legacy || !seed || plant.name !== legacy.name) return plant;
+  return { ...plant, name: seed.name, variety: legacy.variety && plant.variety === legacy.variety[0] ? legacy.variety[1] : plant.variety };
 }
 
 export function serializeSimulationState(state: SimulationState) {
