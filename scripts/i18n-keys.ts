@@ -32,6 +32,7 @@ export function collectKeys() {
   for (const file of ["lib/simulation.ts", "lib/finance.ts", "lib/supabase/password.ts", "app/api/assistant/route.ts", "app/api/simulation/sync/route.ts", "app/api/weather/forecast/route.ts", "app/api/weather/locations/route.ts"]) {
     add(stringsIn(readFileSync(file, "utf8"), /(?:Error\(|error: |badRequest\()"([A-Z][^"\n]*)"/g));
   }
+  add(["Good morning", "Good afternoon", "Good evening"]);
   add(["Seedling", "Vegetative", "Flowering", "Fruiting", "Harvest", "Healthy", "Needs attention", "Ventilation", "Grow lights"]);
   return [...keys].filter((key) => !NOT_TRANSLATED.has(key)).sort();
 }

@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { Bricolage_Grotesque } from "next/font/google";
 import { I18nProvider } from "@/components/i18n-provider";
 import { LOCALE_COOKIE, parseLocale } from "@/lib/i18n";
 import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
+
+// Display face for headings and key numbers; body text keeps the system UI font.
+const display = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], variable: "--font-display", display: "swap" });
 
 export const metadata: Metadata = {
   title: "X_Farm | Panou virtual de cultivare",
@@ -14,7 +18,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // Romanian by default; a saved choice from the language button is kept in a cookie.
   const locale = parseLocale((await cookies()).get(LOCALE_COOKIE)?.value);
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} className={display.variable} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
       <body><I18nProvider initialLocale={locale}>{children}</I18nProvider></body>
     </html>

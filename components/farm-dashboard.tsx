@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AnalyticsChart } from "@/components/analytics-chart";
-import { SensorChart } from "@/components/sensor-chart";
+import { DashboardOverview } from "@/components/dashboard-overview";
+import { WelcomeScreen } from "@/components/welcome-screen";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { NumberInput } from "@/components/ui/number-input";
@@ -16,16 +17,22 @@ import { FinanceView } from "@/components/finance-view";
 import { PlantCareView } from "@/components/plant-care-view";
 import { PlantLibraryView } from "@/components/plant-library-view";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { navigationItems, sensorDefinitions, SIMULATION_STORAGE_KEY, type AutomationRules, type AutomationState, type FarmAlert, type FarmEvent, type NavigationId, type Plant, type PlantDraft, type PlantSpeciesId, type SensorReading, type SimulationState } from "@/lib/mock-data";
+import { navigationItems, sensorDefinitions, SIMULATION_STORAGE_KEY, type AutomationRules, type AutomationState, type FarmEvent, type NavigationId, type Plant, type PlantDraft, type PlantSpeciesId, type SensorReading, type SimulationState } from "@/lib/mock-data";
 import { advanceSimulation, createInitialSimulationState, getAlerts, getPeriodSamples, getPlantHealth, irrigateSimulation, parseSimulationState, savePlantProfile, serializeSimulationState, setActuatorOverride, updateAutomationRules, validateAutomationRules } from "@/lib/simulation";
 import { useI18n, LanguageToggle } from "@/components/i18n-provider";
-import { describeAlert } from "@/lib/alerts";
 
 type AnalyticsPeriod = "day" | "week" | "month";
 type ProfileDialogState = "closed" | "new" | Plant;
 type PersistenceState = "loading" | "saved" | "unavailable" | "reset";
 
-const dashboardMetricIds = ["soil-moisture", "air-temperature", "humidity", "light"];
+// The tools on the right, grouped by what people are trying to do.
+const navigationGroups: Array<{ label: string; items: NavigationId[] }> = [
+  { label: "Overview", items: ["dashboard"] },
+  { label: "Grow", items: ["plants", "care", "library"] },
+  { label: "Understand", items: ["analytics", "assistant", "finance"] },
+  { label: "Control", items: ["automation", "weather"] },
+  { label: "App", items: ["settings", "how-it-works"] },
+];
 const sectionDescriptions: Record<NavigationId, string> = {
   dashboard: "Monitor your plants, sensors, and automation in one place.",
   plants: "Manage plant profiles, growth stages, and preferred conditions.",
@@ -45,25 +52,11 @@ function displayValue(reading: SensorReading) {
   return reading.unit === "%" || reading.unit === "pH" ? `${value}${reading.unit}` : `${value} ${reading.unit}`;
 }
 
-function displayRange(reading: SensorReading, t: (text: string, params?: Record<string, string | number>) => string) {
-  const { min, max } = reading.targetRange;
-  const suffix = reading.unit === "%" ? "%" : reading.unit === "pH" ? "" : ` ${reading.unit}`;
-  return t("Target range: {range}", { range: `${min}–${max}${suffix}` });
-}
-
 function plantIcon(speciesId: Plant["speciesId"]) {
   if (speciesId === "tomato") return "🍅";
   if (speciesId === "pepper") return "🫑";
   if (speciesId === "basil") return "🌿";
   return "🌱";
-}
-
-function getIrrigationIndex(readings: SensorReading[], events: FarmEvent[]) {
-  if (readings.length < 2) return -1;
-  const firstTime = Date.parse(readings[0].timestamp);
-  const lastTime = Date.parse(readings[readings.length - 1].timestamp);
-  const event = events.find((item) => item.kind === "water" && Date.parse(item.time) >= firstTime && Date.parse(item.time) <= lastTime);
-  return event ? Math.max(0, Math.min(readings.length - 1, Math.round((Date.parse(event.time) - firstTime) / 3_600_000))) : -1;
 }
 
 export function FarmDashboard() {
@@ -78,6 +71,8 @@ export function FarmDashboard() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
   const [persistenceState, setPersistenceState] = useState<PersistenceState>("loading");
+  const [welcomeActive, setWelcomeActive] = useState(true);
+  const finishWelcome = useCallback(() => setWelcomeActive(false), []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -119,9 +114,6 @@ export function FarmDashboard() {
   const displayedPlants = simulation.plants.map((plant) => ({ ...plant, health: getPlantHealth(plant, simulation.readings) }));
   const healthyCount = displayedPlants.filter((plant) => plant.health === "Healthy").length;
   const attentionCount = displayedPlants.length - healthyCount;
-  const soilReading = simulation.readings.find((reading) => reading.metric === "soil-moisture");
-  const soilHistory = getPeriodSamples(simulation, "virtual-soil-moisture-01", "day");
-  const irrigationIndex = getIrrigationIndex(soilHistory, simulation.events);
   const sensorOptions = [
     ...sensorDefinitions.map((sensor) => ({ sensorId: sensor.sensorId, name: sensor.name, unit: sensor.unit })),
     ...simulation.readings.filter((reading) => reading.metric === "growth-progress").map((reading) => ({ sensorId: reading.sensorId, name: reading.name, unit: reading.unit })),
@@ -159,46 +151,26 @@ export function FarmDashboard() {
 
   const profilePlant = typeof profileDialog === "object" ? profileDialog : null;
   const showProfileDialog = profileDialog !== "closed";
-  const currentDashboardReadings = simulation.readings.filter((reading) => dashboardMetricIds.includes(reading.metric));
   const currentDate = simulation.currentTime;
 
   return (
     <div className="app-shell">
+      {welcomeActive && <WelcomeScreen plantCount={simulation.plants.length} attentionCount={attentionCount} onDone={finishWelcome} />}
       {mobileNavOpen && <button className="mobile-backdrop" onClick={() => setMobileNavOpen(false)} aria-label={t("Close navigation")} />}
-      <aside className={`sidebar${mobileNavOpen ? " sidebar-open" : ""}`}>
-        <a className="brand" href="#dashboard" onClick={() => selectSection("dashboard")} aria-label={t("X Farm home")}><span className="brand-mark"><Icon name="sprout" size={25} /></span><span>X_Farm</span></a>
-        <nav className="primary-nav" aria-label={t("Main navigation")}>
-          {navigationItems.map((item) => <button key={item.id} onClick={() => selectSection(item.id)} className={`nav-item${activeSection === item.id ? " nav-item-active" : ""}`} aria-current={activeSection === item.id ? "page" : undefined}><Icon name={item.icon as Parameters<typeof Icon>[0]["name"]} size={20} /><span>{t(item.label)}</span></button>)}
-        </nav>
-        <div className="sidebar-footer"><span className="sim-dot" />{t("Virtual environment")} <span className="sidebar-version">V0.1</span></div>
-      </aside>
 
-      <main className="main-area" id="dashboard">
-        <header className="mobile-header"><button className="icon-button menu-button" onClick={() => setMobileNavOpen(true)} aria-label={t("Open navigation")}><span className="menu-lines" /></button><a className="mobile-brand" href="#dashboard" onClick={() => selectSection("dashboard")}><Icon name="sprout" size={21} />X_Farm</a><span className="mobile-sim-dot" title={t("Simulated data")} /></header>
+      <main className={`main-area${welcomeActive ? " main-area-waiting" : " main-area-ready"}`} id="dashboard">
+        <header className="topbar">
+          <a className="topbar-brand" href="#dashboard" onClick={() => selectSection("dashboard")} aria-label={t("X Farm home")}><Icon name="sprout" size={22} /><span>X_Farm</span></a>
+          <div className="topbar-actions"><span className="simulated-label" title={t("Sensor readings and virtual actions are simulated; weather data is forecast-based.")}><span className="sim-dot" />{t("Simulated")}</span><LanguageToggle /><ThemeToggle /><AuthControl /><button className="icon-button menu-button" onClick={() => setMobileNavOpen(true)} aria-label={t("Open navigation")}><span className="menu-lines" /></button></div>
+        </header>
         <div className="content-wrap">
           <header className="page-header">
-            <div className="page-heading"><div className="title-line"><h1>{pageTitleText}</h1><span className="simulated-label"><span className="sim-dot" />{t("SIMULATED DATA")}</span></div><p>{t(sectionDescriptions[activeSection])}</p></div>
-            <div className="page-actions"><LanguageToggle /><ThemeToggle /><AuthControl /><label className="zone-select-wrap"><span className="sr-only">{t("Growing zone")}</span><Icon name="sprout" size={19} /><select value={simulation.zoneId} disabled aria-label={t("Growing zone")}><option value="greenhouse-a">{t("Greenhouse A")}</option></select><Icon name="chevron" size={16} className="select-chevron" /></label><Button onClick={() => setProfileDialog("new")}><Icon name="plus" size={18} /><span>{t("Add Plant")}</span></Button></div>
+            <div className="page-heading"><h1>{activeSection === "dashboard" ? t("Your farm") : pageTitleText}</h1>{activeSection !== "dashboard" && <p>{t(sectionDescriptions[activeSection])}</p>}</div>
           </header>
 
+          <div className="section-stage" key={activeSection}>
           {activeSection === "dashboard" ? (
-            <>
-              <section className="health-section" aria-labelledby="health-heading"><div className="section-heading"><Icon name="leaf" size={20} /><h2 id="health-heading">{t("Plant Health Summary")}</h2></div><div className="health-summary">
-                <div className="health-stat"><strong>{simulation.plants.length}</strong><div><b>{t("Plants")}</b><span>{t("All plants are being monitored")}</span></div></div>
-                <div className="health-stat"><strong className="green-number">{healthyCount}</strong><div><b>{t("Healthy")}</b><span>{t("{percent}% of plants", { percent: simulation.plants.length ? Math.round((healthyCount / simulation.plants.length) * 100) : 0 })}</span></div></div>
-                <div className="health-stat"><strong className={attentionCount ? "attention-number" : "green-number"}>{attentionCount}</strong><div><b>{t("Needs attention")}</b><span>{t("{percent}% of plants", { percent: simulation.plants.length ? Math.round((attentionCount / simulation.plants.length) * 100) : 0 })}</span></div></div>
-              </div></section>
-
-              <section className="readings-section" aria-labelledby="readings-heading"><div className="section-heading"><Icon name="chart" size={20} /><h2 id="readings-heading">{t("Current Environmental Readings")}</h2><span className={`live-state${simulationRunning ? " live-state-running" : ""}`}><span />{simulationRunning ? t("Simulation running") : t("Paused")}</span></div><div className="reading-grid">{currentDashboardReadings.map((reading) => <ReadingItem key={reading.sensorId} reading={reading} />)}</div><p className="sensor-count-note">{t("{count} virtual sensor types · plus one growth indicator per plant", { count: sensorDefinitions.length })}</p></section>
-
-              <div className="middle-grid">
-                <section className="chart-section" aria-labelledby="moisture-heading"><div className="panel-heading"><div className="section-heading"><Icon name="chart" size={19} /><h2 id="moisture-heading">{t("Soil Moisture")} <span>{t("(24 Hours)")}</span></h2></div><Button variant="outline" onClick={irrigate} disabled={!storageReady}><Icon name="droplet" size={16} />{t("Irrigate")}</Button></div><SensorChart values={soilHistory.map((reading) => reading.value)} irrigationIndex={irrigationIndex} /><div className="chart-legend"><span className="legend-line" />{t("Soil moisture")} <span className="legend-current">{t("Current {value}", { value: soilReading ? displayValue(soilReading) : "—" })}</span></div></section>
-                <section className="alerts-section" aria-labelledby="alerts-heading"><div className="panel-heading"><div className="section-heading"><Icon name="bell" size={19} /><h2 id="alerts-heading">{t("Active Alerts")}</h2></div><span className="count-label">{alerts.length}</span></div>{alerts.length ? alerts.slice(0, 4).map((alert) => <AlertRow key={alert.id} alert={alert} />) : <div className="clear-alerts"><Icon name="check" size={18} />{t("No active alerts")}</div>}</section>
-              </div>
-
-              <div className="bottom-grid"><section className="plants-section" aria-labelledby="plants-heading"><div className="panel-heading"><div className="section-heading"><Icon name="leaf" size={19} /><h2 id="plants-heading">{t("My Plants")}</h2></div><button className="text-link" onClick={() => selectSection("plants")}>{t("View all")} <Icon name="chevron" size={14} /></button></div><PlantTable plants={displayedPlants.slice(0, 4)} onSelect={setProfileDialog} /></section><section className="events-section" aria-labelledby="events-heading"><div className="panel-heading"><div className="section-heading"><Icon name="settings" size={19} /><h2 id="events-heading">{t("Recent Automation Events")}</h2></div><button className="text-link" onClick={() => selectSection("automation")}>{t("View all")} <Icon name="chevron" size={14} /></button></div><EventList events={simulation.events.slice(0, 4)} /></section></div>
-              <div className="dashboard-controls"><span><Icon name="clock" size={15} />{t("Virtual time · {time}", { time: formatDate(simulation.currentTime, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) })}</span><span className="tick-note">{t("One simulated hour every 3 seconds")}</span><Button variant="soft" disabled={!storageReady} onClick={() => setSimulationRunning((current) => !current)}><Icon name={simulationRunning ? "pause" : "play"} size={15} />{simulationRunning ? t("Pause simulation") : t("Start simulation")}</Button></div>
-            </>
+            <DashboardOverview simulation={simulation} alerts={alerts} plants={displayedPlants} running={simulationRunning} ready={storageReady} onToggleRunning={() => setSimulationRunning((current) => !current)} onIrrigate={irrigate} onNavigate={selectSection} onOpenPlant={setProfileDialog} onAddPlant={() => setProfileDialog("new")} />
           ) : activeSection === "plants" ? (
             <section className="full-section"><div className="panel-heading"><div className="section-heading"><Icon name="leaf" size={19} /><h2>{t("Plant Profiles")}</h2></div><span className="muted-count">{t("{count} plants", { count: simulation.plants.length })}</span></div><PlantTable plants={displayedPlants} onSelect={setProfileDialog} /><p className="section-note">{t("Plant profiles and simulation history are saved in this browser.")}</p></section>
           ) : activeSection === "analytics" ? (
@@ -222,26 +194,34 @@ export function FarmDashboard() {
           ) : (
             <section className="coming-soon-panel" aria-live="polite"><div className="coming-icon"><Icon name="sparkles" size={26} /></div><h2>{t("Section unavailable")}</h2><p>{t("This section is not available yet.")}</p><button className="text-button" onClick={() => selectSection("dashboard")}>{t("Return to dashboard")} <Icon name="chevron" size={15} /></button></section>
           )}
+          </div>
 
           <footer className="page-footer">{t("X_Farm V0.1")} <span>{t("Sensor readings and virtual actions are simulated; weather data is forecast-based.")}</span><span className="save-state">{persistenceState === "unavailable" ? t("Not saved") : persistenceState === "loading" ? t("Loading saved simulation…") : t("Saved in this browser")}</span></footer>
         </div>
       </main>
 
+      <aside className={`tools-rail${mobileNavOpen ? " tools-rail-open" : ""}${welcomeActive ? " tools-rail-waiting" : ""}`} aria-label={t("Tools")}>
+        <div className="tools-rail-head"><span>{t("Tools")}</span><button className="icon-button tools-rail-close" onClick={() => setMobileNavOpen(false)} aria-label={t("Close navigation")}><Icon name="close" size={18} /></button></div>
+        <Button className="tools-add" onClick={() => { setMobileNavOpen(false); setProfileDialog("new"); }}><Icon name="plus" size={17} />{t("Add Plant")}</Button>
+        <nav className="tools-nav" aria-label={t("Main navigation")}>
+          {navigationGroups.map((group) => <div className="tools-group" key={group.label}>
+            <span className="tools-group-label">{t(group.label)}</span>
+            {group.items.map((id) => {
+              const item = navigationItems.find((entry) => entry.id === id);
+              if (!item) return null;
+              return <button key={item.id} onClick={() => selectSection(item.id)} className={`tool-item${activeSection === item.id ? " tool-item-active" : ""}`} aria-current={activeSection === item.id ? "page" : undefined}><Icon name={item.icon as Parameters<typeof Icon>[0]["name"]} size={18} /><span>{t(item.label)}</span>{item.id === "dashboard" && alerts.some((alert) => alert.tone !== "info") && <span className="tool-badge">{alerts.filter((alert) => alert.tone !== "info").length}</span>}</button>;
+            })}
+          </div>)}
+        </nav>
+        <div className="tools-clock">
+          <span><Icon name="clock" size={15} />{formatDate(simulation.currentTime, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+          <button type="button" className="tools-clock-toggle" disabled={!storageReady} onClick={() => setSimulationRunning((current) => !current)} aria-label={simulationRunning ? t("Pause simulation") : t("Start simulation")}><Icon name={simulationRunning ? "pause" : "play"} size={14} /></button>
+        </div>
+      </aside>
+
       {showProfileDialog && <PlantProfileDialog key={profilePlant?.id ?? `new-plant-${newPlantSpecies}`} plant={profilePlant} initialSpeciesId={newPlantSpecies} currentDate={currentDate} readings={simulation.readings} onClose={() => { setProfileDialog("closed"); setNewPlantSpecies("tomato"); }} onSave={saveProfile} />}
     </div>
   );
-}
-
-function ReadingItem({ reading }: { reading: SensorReading }) {
-  const { t, td } = useI18n();
-  const icon = reading.metric === "soil-moisture" || reading.metric === "humidity" ? "droplet" : reading.metric === "air-temperature" ? "thermometer" : "sun";
-  return <div className="reading-item"><Icon name={icon} size={26} className={reading.status === "watch" ? "reading-icon reading-icon-watch" : "reading-icon"} /><div className="reading-copy"><span className="reading-name">{td(reading.name)}</span><strong>{displayValue(reading)}</strong><span className="reading-target">{displayRange(reading, t)}</span></div>{reading.status === "watch" && <span className="reading-indicator" aria-label={t("Outside target range")} />}</div>;
-}
-
-function AlertRow({ alert }: { alert: FarmAlert }) {
-  const { locale, t } = useI18n();
-  const described = describeAlert(alert, locale);
-  return <div className="alert-row"><span className={`alert-icon alert-icon-${alert.tone}`}><Icon name={alert.tone === "info" ? "chart" : "alert"} size={16} /></span><div className="alert-copy"><b>{described.title}</b><span>{t("{detail} · simulated", { detail: described.detail })}</span></div><Icon name="chevron" size={17} className="row-chevron" /></div>;
 }
 
 function PlantTable({ plants, onSelect }: { plants: Array<Plant & { health: string }>; onSelect: (plant: Plant) => void }) {

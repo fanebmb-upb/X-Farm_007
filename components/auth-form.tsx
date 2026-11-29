@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isValidEmail } from "@/lib/validation";
+import { requestWelcome } from "@/components/welcome-screen";
 import { useI18n } from "@/components/i18n-provider";
 
 export function AuthForm({ confirmationError = false }: { confirmationError?: boolean }) {
@@ -59,6 +60,7 @@ export function AuthForm({ confirmationError = false }: { confirmationError?: bo
       } else {
         const response = await supabase.auth.signInWithPassword({ email, password });
         if (response.error) throw response.error;
+        requestWelcome();
         router.push(getReturnPath());
       }
     } catch (reason) {
