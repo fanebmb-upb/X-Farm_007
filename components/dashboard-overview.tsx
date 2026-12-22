@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { FarmHud, MissionList } from "@/components/farm-hud";
 import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/components/i18n-provider";
 import { describeAlert } from "@/lib/alerts";
@@ -29,18 +29,7 @@ function Sparkline({ values }: { values: number[] }) {
   return <svg className="sparkline" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline points={points} fill="none" vectorEffect="non-scaling-stroke" /></svg>;
 }
 
-function HealthRing({ healthy, total }: { healthy: number; total: number }) {
-  const share = total ? healthy / total : 1;
-  const circumference = 2 * Math.PI * 52;
-  return <svg className="health-ring" viewBox="0 0 120 120" role="img" aria-label={`${Math.round(share * 100)}%`}>
-    <circle className="health-ring-track" cx="60" cy="60" r="52" />
-    <circle className="health-ring-value" cx="60" cy="60" r="52" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - share)} />
-    <text x="60" y="58" textAnchor="middle" className="health-ring-number">{Math.round(share * 100)}%</text>
-    <text x="60" y="76" textAnchor="middle" className="health-ring-caption">{total ? `${healthy}/${total}` : "0"}</text>
-  </svg>;
-}
-
-export function DashboardOverview({ simulation, alerts, plants, running, ready, onToggleRunning, onIrrigate, onNavigate, onOpenPlant, onAddPlant }: {
+export function DashboardOverview({ simulation, alerts, plants, running, ready, onToggleRunning, onIrrigate, onActuator, onNavigate, onOpenPlant, onAddPlant }: {
   simulation: SimulationState;
   alerts: FarmAlert[];
   plants: Array<Plant & { health: string }>;
@@ -48,13 +37,12 @@ export function DashboardOverview({ simulation, alerts, plants, running, ready, 
   ready: boolean;
   onToggleRunning: () => void;
   onIrrigate: () => void;
+  onActuator: (actuator: "ventilation" | "growLights", value: boolean) => void;
   onNavigate: (section: NavigationId) => void;
   onOpenPlant: (plant: Plant) => void;
   onAddPlant: () => void;
 }) {
-  const { t, locale, formatDate } = useI18n();
-  const healthy = plants.filter((plant) => plant.health === "Healthy").length;
-  const attention = plants.length - healthy;
+  const { t, locale } = useI18n();
   const urgent = alerts.filter((alert) => alert.tone !== "info");
   const headline = plants.length === 0
     ? t("Add your first plant to start growing.")
@@ -63,18 +51,7 @@ export function DashboardOverview({ simulation, alerts, plants, running, ready, 
       : urgent.length === 1 ? t("One thing needs your attention.") : t("{count} things need your attention.", { count: urgent.length });
 
   return <div className="overview">
-    <section className="overview-hero" aria-labelledby="overview-headline">
-      <HealthRing healthy={healthy} total={plants.length} />
-      <div className="overview-hero-copy">
-        <p className="overview-eyebrow"><span className={`live-dot${running ? " live-dot-on" : ""}`} />{running ? t("Live simulation") : t("Simulation paused")} · {formatDate(simulation.currentTime, { weekday: "long", hour: "2-digit", minute: "2-digit", hour12: false })}</p>
-        <h2 id="overview-headline">{headline}</h2>
-        <p className="overview-sub">{t("Healthy: {healthy} · Needs attention: {attention} · Plants in Greenhouse A: {count}", { healthy, attention, count: plants.length })}</p>
-        <div className="overview-actions">
-          <Button onClick={onToggleRunning} disabled={!ready}><Icon name={running ? "pause" : "play"} size={16} />{running ? t("Pause simulation") : t("Start simulation")}</Button>
-          <Button variant="secondary" onClick={onIrrigate} disabled={!ready}><Icon name="droplet" size={16} />{t("Water now")}</Button>
-        </div>
-      </div>
-    </section>
+    <FarmHud simulation={simulation} plants={plants} headline={headline} running={running} ready={ready} onToggleRunning={onToggleRunning} onIrrigate={onIrrigate} onActuator={onActuator} onOpenPlant={onOpenPlant} />
 
     <section className="overview-metrics" aria-label={t("Current conditions")}>
       {metrics.map((item, index) => {
@@ -90,6 +67,7 @@ export function DashboardOverview({ simulation, alerts, plants, running, ready, 
     </section>
 
     <div className="overview-columns">
+      <MissionList simulation={simulation} onNavigate={onNavigate} />
       <section className="overview-panel" aria-labelledby="attention-heading">
         <div className="overview-panel-heading"><h3 id="attention-heading">{t("Needs attention")}</h3>{alerts.length > 3 && <button type="button" className="text-link" onClick={() => onNavigate("care")}>{t("See all {count}", { count: alerts.length })}</button>}</div>
         {alerts.length === 0 ? <p className="overview-empty"><Icon name="check" size={18} />{t("Nothing needs attention right now.")}</p> : <ul className="attention-list">{alerts.slice(0, 3).map((alert) => {

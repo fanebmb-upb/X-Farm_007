@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AnalyticsChart } from "@/components/analytics-chart";
 import { DashboardOverview } from "@/components/dashboard-overview";
 import { WelcomeScreen } from "@/components/welcome-screen";
@@ -19,6 +20,7 @@ import { PlantLibraryView } from "@/components/plant-library-view";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { navigationItems, sensorDefinitions, SIMULATION_STORAGE_KEY, type AutomationRules, type AutomationState, type FarmEvent, type NavigationId, type Plant, type PlantDraft, type PlantSpeciesId, type SensorReading, type SimulationState } from "@/lib/mock-data";
 import { advanceSimulation, createInitialSimulationState, getAlerts, getPeriodSamples, getPlantHealth, irrigateSimulation, parseSimulationState, savePlantProfile, serializeSimulationState, setActuatorOverride, updateAutomationRules, validateAutomationRules } from "@/lib/simulation";
+import { cropCatalog } from "@/lib/crops";
 import { useI18n, LanguageToggle } from "@/components/i18n-provider";
 
 type AnalyticsPeriod = "day" | "week" | "month";
@@ -52,13 +54,6 @@ function displayValue(reading: SensorReading) {
   return reading.unit === "%" || reading.unit === "pH" ? `${value}${reading.unit}` : `${value} ${reading.unit}`;
 }
 
-function plantIcon(speciesId: Plant["speciesId"]) {
-  if (speciesId === "tomato") return "🍅";
-  if (speciesId === "pepper") return "🫑";
-  if (speciesId === "basil") return "🌿";
-  return "🌱";
-}
-
 export function FarmDashboard() {
   const { t, formatDate } = useI18n();
   const [activeSection, setActiveSection] = useState<NavigationId>("dashboard");
@@ -87,6 +82,13 @@ export function FarmDashboard() {
       }
       setPersistenceState(nextPersistence);
       setStorageReady(true);
+      // "Plant it" on the home page opens the form with that crop already chosen.
+      const crop = new URLSearchParams(window.location.search).get("crop");
+      if (crop && Object.hasOwn(cropCatalog, crop)) {
+        setNewPlantSpecies(crop as PlantSpeciesId);
+        setProfileDialog("new");
+        window.history.replaceState(null, "", window.location.pathname);
+      }
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -111,7 +113,7 @@ export function FarmDashboard() {
   }, [simulationRunning, storageReady]);
 
   const alerts = getAlerts(simulation);
-  const displayedPlants = simulation.plants.map((plant) => ({ ...plant, health: getPlantHealth(plant, simulation.readings) }));
+  const displayedPlants = useMemo(() => simulation.plants.map((plant) => ({ ...plant, health: getPlantHealth(plant, simulation.readings) })), [simulation.plants, simulation.readings]);
   const healthyCount = displayedPlants.filter((plant) => plant.health === "Healthy").length;
   const attentionCount = displayedPlants.length - healthyCount;
   const sensorOptions = [
@@ -160,7 +162,7 @@ export function FarmDashboard() {
 
       <main className={`main-area${welcomeActive ? " main-area-waiting" : " main-area-ready"}`} id="dashboard">
         <header className="topbar">
-          <a className="topbar-brand" href="#dashboard" onClick={() => selectSection("dashboard")} aria-label={t("X Farm home")}><Icon name="sprout" size={22} /><span>X_Farm</span></a>
+          <Link className="topbar-brand" href="/" aria-label={t("X Farm home")}><Icon name="sprout" size={22} /><span>X_Farm</span></Link>
           <div className="topbar-actions"><span className="simulated-label" title={t("Sensor readings and virtual actions are simulated; weather data is forecast-based.")}><span className="sim-dot" />{t("Simulated")}</span><LanguageToggle /><ThemeToggle /><AuthControl /><button className="icon-button menu-button" onClick={() => setMobileNavOpen(true)} aria-label={t("Open navigation")}><span className="menu-lines" /></button></div>
         </header>
         <div className="content-wrap">
@@ -170,7 +172,7 @@ export function FarmDashboard() {
 
           <div className="section-stage" key={activeSection}>
           {activeSection === "dashboard" ? (
-            <DashboardOverview simulation={simulation} alerts={alerts} plants={displayedPlants} running={simulationRunning} ready={storageReady} onToggleRunning={() => setSimulationRunning((current) => !current)} onIrrigate={irrigate} onNavigate={selectSection} onOpenPlant={setProfileDialog} onAddPlant={() => setProfileDialog("new")} />
+            <DashboardOverview simulation={simulation} alerts={alerts} plants={displayedPlants} running={simulationRunning} ready={storageReady} onToggleRunning={() => setSimulationRunning((current) => !current)} onIrrigate={irrigate} onActuator={(actuator, value) => setSimulation((current) => setActuatorOverride(current, actuator, value))} onNavigate={selectSection} onOpenPlant={setProfileDialog} onAddPlant={() => setProfileDialog("new")} />
           ) : activeSection === "plants" ? (
             <section className="full-section"><div className="panel-heading"><div className="section-heading"><Icon name="leaf" size={19} /><h2>{t("Plant Profiles")}</h2></div><span className="muted-count">{t("{count} plants", { count: simulation.plants.length })}</span></div><PlantTable plants={displayedPlants} onSelect={setProfileDialog} /><p className="section-note">{t("Plant profiles and simulation history are saved in this browser.")}</p></section>
           ) : activeSection === "analytics" ? (
@@ -227,7 +229,7 @@ export function FarmDashboard() {
 function PlantTable({ plants, onSelect }: { plants: Array<Plant & { health: string }>; onSelect: (plant: Plant) => void }) {
   const { t, formatDate } = useI18n();
   if (plants.length === 0) return <div className="empty-state"><Icon name="sprout" size={22} /><span>{t("No plants in this zone yet. Add a virtual plant to get started.")}</span></div>;
-  return <div className="table-scroll"><table className="data-table plant-table"><thead><tr><th>{t("Plant")}</th><th>{t("Growth Stage")}</th><th>{t("Growth")}</th><th>{t("Health")}</th><th>{t("Last Watered")}</th><th><span className="sr-only">{t("Edit profile")}</span></th></tr></thead><tbody>{plants.map((plant) => <tr key={plant.id}><td><span className="plant-cell"><span className="plant-emoji" aria-hidden="true">{plantIcon(plant.speciesId)}</span><span><b>{plant.name}</b><small>{plant.variety || plant.scientificName}</small></span></span></td><td><span className="stage-cell"><Icon name="sprout" size={16} />{t(plant.stage)}</span></td><td><span className="plant-growth"><span className="progress-track"><span style={{ width: `${plant.growthProgress}%` }} /></span><small>{plant.growthProgress.toFixed(0)}%</small></span></td><td><span className={`health-label${plant.health === "Needs attention" ? " health-label-warning" : ""}`}><span />{t(plant.health)}</span></td><td>{formatDate(plant.lastWateredAt, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</td><td><button className="row-action" aria-label={t("Edit {name} profile", { name: plant.name })} onClick={() => onSelect(plant)}><Icon name="chevron" size={16} className="row-chevron" /></button></td></tr>)}</tbody></table></div>;
+  return <div className="table-scroll"><table className="data-table plant-table"><thead><tr><th>{t("Plant")}</th><th>{t("Growth Stage")}</th><th>{t("Growth")}</th><th>{t("Health")}</th><th>{t("Last Watered")}</th><th><span className="sr-only">{t("Edit profile")}</span></th></tr></thead><tbody>{plants.map((plant) => <tr key={plant.id}><td><span className="plant-cell"><span className="plant-emoji" aria-hidden="true">{cropCatalog[plant.speciesId].emoji}</span><span><b>{plant.name}</b><small>{plant.variety || plant.scientificName}</small></span></span></td><td><span className="stage-cell"><Icon name="sprout" size={16} />{t(plant.stage)}</span></td><td><span className="plant-growth"><span className="progress-track"><span style={{ width: `${plant.growthProgress}%` }} /></span><small>{plant.growthProgress.toFixed(0)}%</small></span></td><td><span className={`health-label${plant.health === "Needs attention" ? " health-label-warning" : ""}`}><span />{t(plant.health)}</span></td><td>{formatDate(plant.lastWateredAt, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</td><td><button className="row-action" aria-label={t("Edit {name} profile", { name: plant.name })} onClick={() => onSelect(plant)}><Icon name="chevron" size={16} className="row-chevron" /></button></td></tr>)}</tbody></table></div>;
 }
 
 function EventList({ events }: { events: FarmEvent[] }) {

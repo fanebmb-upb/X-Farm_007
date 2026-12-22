@@ -6,6 +6,12 @@ X_Farm is a software-only agricultural monitoring MVP. The first release uses vi
 
 Open the public app at <https://x-farm-007-psi.vercel.app>. The source for the deployed app is on [`feature/phase-3-supabase`](https://github.com/fanebmb-upb/X-Farm_007/tree/feature/phase-3-supabase). Vercel hosts the site because the Next.js app includes server API routes that GitHub Pages cannot run.
 
+## Pages
+
+- `/`: home page with a playable 3D greenhouse
+- `/hardware`: the Node, Flow, and Climate device concepts ([notes](docs/hardware.md))
+- `/farm`: the farm app
+
 ## Local development
 
 ```sh

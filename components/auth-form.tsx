@@ -26,7 +26,7 @@ export function AuthForm({ confirmationError = false }: { confirmationError?: bo
 
   function getReturnPath() {
     const value = new URLSearchParams(window.location.search).get("next");
-    return value && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : "/";
+    return value && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : "/farm";
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -55,7 +55,7 @@ export function AuthForm({ confirmationError = false }: { confirmationError?: bo
         callback.searchParams.set("next", getReturnPath());
         const response = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: callback.toString() } });
         if (response.error) throw response.error;
-        if (response.data.session) router.push("/");
+        if (response.data.session) router.push("/farm");
         else setNotice(t("Check your email for a confirmation link to finish creating your account."));
       } else {
         const response = await supabase.auth.signInWithPassword({ email, password });
@@ -87,7 +87,7 @@ export function AuthForm({ confirmationError = false }: { confirmationError?: bo
         </form>
         <p className="auth-switch">{mode === "sign-in" ? t("New to X_Farm?") : mode === "sign-up" ? t("Already have an account?") : t("Remembered it?")} <button type="button" onClick={() => switchMode(mode === "sign-in" ? "sign-up" : "sign-in")}>{mode === "sign-in" ? t("Create an account") : t("Sign in")}</button></p>
       </>}
-      <Link className="auth-back" href="/">{t("Return to the local dashboard")}</Link>
+      <Link className="auth-back" href="/farm">{t("Return to the local dashboard")}</Link>
     </section>
     <p className="auth-footnote">{t("Your account data is protected by per-user database policies.")}</p>
   </main>;

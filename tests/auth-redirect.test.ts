@@ -4,10 +4,10 @@ import { isPublicRoute, parseEmailOtpType, safeNextPath } from "../lib/supabase/
 
 test("safeNextPath keeps same-origin paths and rejects off-site redirects", () => {
   assert.equal(safeNextPath("/plants?id=1"), "/plants?id=1");
-  assert.equal(safeNextPath(null), "/");
-  assert.equal(safeNextPath("https://evil.example"), "/");
-  assert.equal(safeNextPath("//evil.example"), "/");
-  assert.equal(safeNextPath("/\\evil.example"), "/");
+  assert.equal(safeNextPath(null), "/farm");
+  assert.equal(safeNextPath("https://evil.example"), "/farm");
+  assert.equal(safeNextPath("//evil.example"), "/farm");
+  assert.equal(safeNextPath("/\\evil.example"), "/farm");
 });
 
 test("parseEmailOtpType accepts Supabase email link types only", () => {
@@ -18,6 +18,6 @@ test("parseEmailOtpType accepts Supabase email link types only", () => {
 });
 
 test("isPublicRoute opens the demo dashboard but keeps sync and the assistant private", () => {
-  for (const path of ["/", "/login", "/auth/confirm", "/auth/callback", "/api/weather/forecast", "/api/crops"]) assert.equal(isPublicRoute(path), true, path);
+  for (const path of ["/", "/farm", "/hardware", "/login", "/auth/confirm", "/auth/callback", "/api/weather/forecast", "/api/crops"]) assert.equal(isPublicRoute(path), true, path);
   for (const path of ["/api/assistant", "/api/simulation/sync", "/settings", "/loginx"]) assert.equal(isPublicRoute(path), false, path);
 });
