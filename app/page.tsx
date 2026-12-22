@@ -1,5 +1,5 @@
-import { FarmDashboard } from "@/components/farm-dashboard";
+import { HomePage } from "@/components/home-page";
 
-export default function HomePage() {
-  return <FarmDashboard />;
+export default function Page() {
+  return <HomePage />;
 }

@@ -20,6 +20,9 @@ docs/                   Architecture, delivery plan, design reference
 ```
 
 - **Presentation:** Next.js App Router provides the deployable shell. Server-rendered metadata and layout wrap the client dashboard, where local interactions are handled.
+- **Pages:** `/` is the public home page, `/hardware` presents the device concepts, and `/farm` is the app. All three work without an account.
+- **3D scene:** `lib/scene/` holds the greenhouse, crop, and device models, generated in code with three.js (added because native SVG cannot do this). The scene has no farm logic: it receives the hour, soil moisture, tank level, actuator states, and plants, and draws them. It loads after the page, lowers its quality on slow devices, stops when off screen, and respects reduced motion. Without WebGL, the text and controls still work.
+- **Missions:** `lib/missions.ts` works out starter goals from the simulation state, so nothing extra is stored.
 - **Domain model:** Plants include species, variety, planting date, growth stage, progress, and configurable environmental targets. Timestamped readings carry sensor and metric IDs, unit, growing-zone ID, and optional plant association.
 - **Simulation:** `lib/simulation.ts` generates deterministic day/night conditions, gradual soil dry-down, irrigation recovery, reservoir changes, plant growth, history, derived alerts, and rule-based actuator behavior. UI components schedule and display these state transitions without owning the agricultural rules.
 - **History and persistence:** The prototype seeds 30 days of hourly mock readings and stores the current simulation scenario in browser local storage. The storage parser validates restored values. No account or server-side persistence is required.

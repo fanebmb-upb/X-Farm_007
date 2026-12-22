@@ -39,7 +39,7 @@ export async function updateSupabaseSession(request: NextRequest, requestHeaders
 
   if (claims && pathname === "/login") {
     const homeUrl = request.nextUrl.clone();
-    homeUrl.pathname = "/";
+    homeUrl.pathname = "/farm";
     homeUrl.search = "";
     return NextResponse.redirect(homeUrl);
   }

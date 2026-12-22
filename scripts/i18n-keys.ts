@@ -29,6 +29,8 @@ export function collectKeys() {
   add(WEATHER_CODES.map(describeWeatherCode));
   add(stringsIn(readFileSync("lib/weather.ts", "utf8"), /title: "([^"]+)"/g));
   add(stringsIn(readFileSync("lib/plant-care.ts", "utf8"), /(?:title|why|checkEvery|ifLow|ifHigh|summary): "([^"]+)"/g));
+  add(stringsIn(readFileSync("lib/missions.ts", "utf8"), /(?:title|hint): "([^"]+)"/g));
+  add(stringsIn(readFileSync("components/hardware-page.tsx", "utf8"), /value: "[^"]+", label: "([^"]+)"/g));
   for (const file of ["lib/simulation.ts", "lib/finance.ts", "lib/supabase/password.ts", "app/api/assistant/route.ts", "app/api/simulation/sync/route.ts", "app/api/weather/forecast/route.ts", "app/api/weather/locations/route.ts"]) {
     add(stringsIn(readFileSync(file, "utf8"), /(?:Error\(|error: |badRequest\()"([A-Z][^"\n]*)"/g));
   }

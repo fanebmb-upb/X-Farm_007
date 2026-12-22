@@ -27,7 +27,7 @@ export function PasswordUpdateForm() {
       const { error: updateError } = await createSupabaseBrowserClient().auth.updateUser({ password });
       if (updateError) throw updateError;
       setNotice(t("Password updated. Taking you to your dashboard…"));
-      setTimeout(() => router.push("/"), 1200);
+      setTimeout(() => router.push("/farm"), 1200);
     } catch (reason) {
       setError(reason instanceof Error ? t(reason.message) : t("The password could not be updated. Please try again."));
       setPending(false);
@@ -47,7 +47,7 @@ export function PasswordUpdateForm() {
         {notice && <p className="auth-notice" role="status">{notice}</p>}
         <button className="primary-button auth-submit" type="submit" disabled={pending}>{pending ? t("Saving…") : t("Save new password")}</button>
       </form>
-      <Link className="auth-back" href="/">{t("Return to the dashboard")}</Link>
+      <Link className="auth-back" href="/farm">{t("Return to the dashboard")}</Link>
     </section>
   </main>;
 }

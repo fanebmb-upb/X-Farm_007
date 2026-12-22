@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-type IconName = "home" | "leaf" | "chart" | "sparkles" | "settings" | "cloud" | "sliders" | "plus" | "chevron" | "bell" | "droplet" | "thermometer" | "sun" | "clock" | "play" | "pause" | "close" | "check" | "alert" | "sprout" | "coins" | "clipboard" | "moon";
+type IconName = "home" | "leaf" | "chart" | "sparkles" | "settings" | "cloud" | "sliders" | "plus" | "chevron" | "bell" | "droplet" | "thermometer" | "sun" | "clock" | "play" | "pause" | "close" | "check" | "alert" | "sprout" | "coins" | "clipboard" | "moon" | "fan" | "trophy";
 
 const paths: Record<IconName, ReactNode> = {
   home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>,
@@ -24,6 +24,8 @@ const paths: Record<IconName, ReactNode> = {
   alert: <><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4m0 3h.01" /></>,
   clipboard: <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2H9V4ZM9 11h6M9 15h6" /></>,
   moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />,
+  fan: <><circle cx="12" cy="12" r="1.8" /><path d="M12 10.2C9 8 9.500 3 13 3c3 0 3 4-1 7.200ZM13.600 12.900c3.400-1.500 7.400 1.300 5.700 4.300-1.500 2.600-5 .600-5.700-4.300ZM10.400 12.900c-.400 3.700-4.800 5.800-6.600 2.800-1.500-2.600 2-4.600 6.600-2.800Z" /></>,
+  trophy: <><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" /><path d="M7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 14v4M8 20h8" /></>,
   coins: <><ellipse cx="9" cy="7" rx="6" ry="3" /><path d="M3 7v5c0 1.7 2.7 3 6 3M15 7v2" /><ellipse cx="15" cy="14" rx="6" ry="3" /><path d="M9 14v3c0 1.7 2.7 3 6 3s6-1.3 6-3v-3" /></>,
   sprout: <><path d="M12 22v-9" /><path d="M12 13C4 13 3 8 3 4c6 0 9 2 9 9ZM12 17c8 0 9-5 9-9-6 0-9 2-9 9Z" /></>,
 };
