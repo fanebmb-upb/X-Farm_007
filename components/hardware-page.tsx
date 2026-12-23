@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { FarmScene } from "@/components/farm-scene";
+import { useCallback, useRef, useState, type CSSProperties } from "react";
+import { DeviceSequence } from "@/components/device-sequence";
 import { useI18n } from "@/components/i18n-provider";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { useStages, type Stage } from "@/components/use-stages";
-import type { PlantSpeciesId } from "@/lib/mock-data";
-import type { DeviceId } from "@/lib/scene/devices";
-import type { Anchor, FarmWorld, ViewName, WorldPlant } from "@/lib/scene/world";
+import anchors from "@/lib/device-anchors.json";
+
+type DeviceId = "node" | "flow" | "climate";
+type Phase = "meet" | "apart" | "place";
 
 type Device = {
   id: DeviceId;
@@ -26,11 +27,11 @@ type Device = {
 const devices: Device[] = [
   {
     id: "node", name: "Node", job: "It feels what the plant feels.",
-    intro: "One stake in the bed, ten measurements. The screen shows a face: happy, thirsty or too hot. You know how the plant is doing without opening the app.",
+    intro: "One stake in the bed, ten measurements. The screen shows how much water the soil has left, so you can check the plant without opening the app.",
     facts: [{ value: "10", label: "measurements" }, { value: "96 mm", label: "body width" }, { value: "5 min", label: "between readings" }],
     parts: [
       { id: "dome", label: "Light dome", detail: "Visible light and UV sensors under a clear cap" },
-      { id: "screen", label: "Plant face", detail: "Colour screen behind black glass" },
+      { id: "screen", label: "Screen", detail: "Soil moisture at a glance, behind black glass" },
       { id: "ring", label: "Status ring", detail: "Green in range, amber needs attention" },
       { id: "board", label: "Main board", detail: "ESP32-S3 with Wi-Fi and a day of memory" },
       { id: "battery", label: "Battery", detail: "One 18650 cell, charged over USB-C" },
@@ -81,9 +82,9 @@ const devices: Device[] = [
       { id: "screen", label: "Air screen", detail: "Temperature and fan state" },
       { id: "ring", label: "Climate ring", detail: "Pink while the grow light is on" },
       { id: "board", label: "Main board", detail: "ESP32-C3, fan and light drivers" },
-      { id: "fan", label: "Ring fan", detail: "Nine wide blades: more air, less noise" },
+      { id: "fan", label: "Ring fan", detail: "Eleven wide blades, so it can turn slowly" },
       { id: "duct", label: "Duct", detail: "Guides the air and keeps fingers out" },
-      { id: "light", label: "Grow light", detail: "Red and blue diodes on a cooled bar" },
+      { id: "light", label: "Grow light", detail: "Red and blue diodes on an aluminium cooling bar" },
     ],
     place: "It hangs at the back wall and moves the whole room.",
     placeDetail: "Above your limit, the fan ramps up slowly. Between 06:00 and 19:00 the light fills in whatever the sun does not deliver.",
@@ -106,100 +107,74 @@ const loop = [
   { title: "Node confirms", detail: "Soil at 55%. Done." },
 ];
 
-const bed: PlantSpeciesId[] = ["tomato", "pepper", "strawberry", "lettuce", "eggplant", "basil", "cucumber", "cabbage", "beans", "dill"];
-const bedPlants: WorldPlant[] = bed.map((speciesId) => ({ id: speciesId, speciesId, growthProgress: 90, attention: false }));
-const PLACE_FROM = 0.74;
-const smooth = (value: number, from: number, to: number) => { const share = Math.min(1, Math.max(0, (value - from) / (to - from))); return share * share * (3 - 2 * share); };
+const share = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)));
+
+function DeviceStory({ device, active, near, phase, position }: { device: Device; active: boolean; near: boolean; phase: Phase; position: React.RefObject<number> }) {
+  const { t } = useI18n();
+  const spots = anchors[device.id] as Record<string, number[]>;
+  return <article className={`gear gear-${device.id}`} aria-labelledby={`${device.id}-name`}>
+    <div className="gear-scroll" id={device.id} data-stage={device.id}>
+      <div className="gear-screen" data-phase={active ? phase : "meet"}>
+        <div className="gear-visual">
+          <DeviceSequence id={device.id} position={position} near={near} />
+          <ul className="gear-labels" aria-hidden="true">{device.parts.map((part) => spots[part.id] && <li key={part.id} data-part={part.id} style={{ left: `${spots[part.id][0] * 100}%`, top: `${spots[part.id][1] * 100}%` } as CSSProperties}><span>{t(part.label)}</span></li>)}</ul>
+        </div>
+        <picture className="gear-photo"><img src={`/media/${device.id}-place-1920.webp`} srcSet={`/media/${device.id}-place-1280.webp 1280w, /media/${device.id}-place-1920.webp 1920w, /media/${device.id}-place-3840.webp 3840w`} sizes="max(100vw, 178vh)" alt="" loading="lazy" decoding="async" /></picture>
+        <div className="gear-meet">
+          <h2 id={`${device.id}-name`}>{device.name}</h2>
+          <p className="gear-job">{t(device.job)}</p>
+          <p>{t(device.intro)}</p>
+          <dl>{device.facts.map((fact) => <div key={fact.label}><dd>{fact.value}</dd><dt>{t(fact.label)}</dt></div>)}</dl>
+        </div>
+        <div className="gear-apart"><h3>{t("What is inside")}</h3><dl>{device.parts.map((part) => <div key={part.id}><dt>{t(part.label)}</dt><dd>{t(part.detail)}</dd></div>)}</dl></div>
+        <div className="gear-place"><h3>{t(device.place)}</h3><p>{t(device.placeDetail)}</p></div>
+      </div>
+    </div>
+    <div className="gear-specs">
+      <h3>{t("{device} in detail", { device: `X_Farm ${device.name}` })}</h3>
+      <dl>{device.specs.map((spec) => <div key={spec.label}><dt>{t(spec.label)}</dt><dd>{t(spec.value)}</dd></div>)}</dl>
+      <div className="gear-safety"><h4>{t("Built to fail safely")}</h4><ul>{device.safety.map((rule) => <li key={rule}>{t(rule)}</li>)}</ul></div>
+    </div>
+  </article>;
+}
 
 export function HardwarePage() {
   const { t } = useI18n();
   const root = useRef<HTMLDivElement>(null);
-  const world = useRef<FarmWorld | null>(null);
-  const labels = useRef<Record<string, HTMLElement | null>>({});
-  const place = useRef<Stage>({ id: "intro", progress: 0 });
-  const [ready, setReady] = useState(false);
+  const node = useRef(0);
+  const flow = useRef(0);
+  const climate = useRef(0);
   const [active, setActive] = useState("intro");
-  const [phase, setPhase] = useState<"meet" | "apart" | "place">("meet");
+  const [phase, setPhase] = useState<Phase>("meet");
+  const positions = { node, flow, climate };
 
-  const apply = useCallback(() => {
-    const scene = world.current;
-    const { id, progress } = place.current;
-    const device = devices.find((entry) => entry.id === id);
-    const placed = device && progress > PLACE_FROM;
+  useStages(root, useCallback(({ id, progress }: Stage) => {
+    const position = id === "node" ? node : id === "flow" ? flow : id === "climate" ? climate : null;
+    // The movement takes the first part of the scroll, rests while the parts are named, then the photo takes over.
+    if (position) position.current = share(progress, 0.05, 0.5);
     setActive(id);
-    setPhase(placed ? "place" : progress > 0.3 ? "apart" : "meet");
-    if (!scene) return;
-    if (!device) { scene.setView(id === "loop" ? "wide" : "fleet"); return; }
-    scene.setView(placed ? `${device.id}-place` as ViewName : "hardware");
-    // Taken apart in the middle of the scroll, put back together before it moves into the greenhouse.
-    scene.setHardware(device.id, smooth(progress, 0.24, 0.42) * (1 - smooth(progress, 0.62, 0.73)), progress * 1.5 - 0.35);
-  }, []);
+    setPhase(progress > 0.76 ? "place" : progress > 0.36 ? "apart" : "meet");
+  }, []));
 
-  const connect = useCallback((next: FarmWorld | null) => {
-    world.current = next;
-    setReady(next !== null);
-    if (!next) return;
-    next.onParts = (anchors: Anchor[]) => {
-      for (const anchor of anchors) {
-        const label = labels.current[`${place.current.id}-${anchor.id}`];
-        if (label) label.style.transform = `translate3d(${anchor.x.toFixed(1)}px, ${anchor.y.toFixed(1)}px, 0)`;
-      }
-    };
-    apply();
-  }, [apply]);
+  const order = ["intro", ...devices.map((device) => device.id), "loop"];
+  const current = order.indexOf(active);
 
-  useStages(root, useCallback((stage: Stage) => { place.current = stage; apply(); }, [apply]));
-
-  // In place, each device does its job: Flow waters and Climate runs the fan and the light.
-  const working = phase === "place" ? active : "";
-  useEffect(() => {
-    if (!ready) return;
-    const state = { hour: working === "climate" ? 20.5 : working === "flow" ? 17.2 : 16.6, reservoir: 78, lights: working !== "node", fans: working === "climate", plants: bedPlants };
-    world.current?.setState({ ...state, soil: 34 });
-    if (working !== "flow") return;
-    const timer = window.setTimeout(() => world.current?.setState({ ...state, soil: 58, reservoir: 74 }), 900);
-    return () => window.clearTimeout(timer);
-  }, [ready, working]);
-
-  return <div className="site hardware" ref={root} data-active={active} data-phase={phase}>
-    <FarmScene className="site-scene" onWorld={connect} />
-    <div className="site-shade" aria-hidden="true" />
+  return <div className="site hardware" ref={root}>
     <SiteHeader current="hardware" />
-
     <main>
       <section className="gear-intro" data-stage="intro" aria-labelledby="gear-title">
-        <h1 id="gear-title">{t("Gear for the real greenhouse")}</h1>
+        <h1 id="gear-title">{t("Devices designed for the real greenhouse")}</h1>
+        <div className="gear-family">{devices.map((device) => <a key={device.id} href={`#${device.id}`}><picture><img src={`/media/devices/${device.id}-a-1080.webp`} alt="" width={1080} height={1080} /></picture><span>{device.name}</span></a>)}</div>
         <div className="gear-intro-foot">
-          <p>{t("Three devices, one family: Node senses, Flow waters, Climate handles air and light. They use the same measurements and rules as the simulation you can play today.")}</p>
+          <p>{t("Three devices, one family: Node senses, Flow waters, Climate handles air and light. They follow the same measurements and rules as the virtual greenhouse you can use today.")}</p>
           <p className="gear-honest">{t("These are our own concept designs. They are not built or for sale yet, and the parts below are what we plan to use.")}</p>
         </div>
       </section>
-
-      {devices.map((device) => <article key={device.id} className={`gear gear-${device.id}`} aria-labelledby={`${device.id}-name`}>
-        <div className="gear-scroll" id={device.id} data-stage={device.id}>
-          <div className="gear-screen" data-on={active === device.id} data-phase={active === device.id ? phase : "meet"}>
-            <div className="gear-meet">
-              <h2 id={`${device.id}-name`}>{device.name}</h2>
-              <p className="gear-job">{t(device.job)}</p>
-              <p>{t(device.intro)}</p>
-              <dl>{device.facts.map((fact) => <div key={fact.label}><dd>{fact.value}</dd><dt>{t(fact.label)}</dt></div>)}</dl>
-            </div>
-            <ul className="gear-labels" aria-hidden="true">{device.parts.map((part) => <li key={part.id} data-part={part.id} ref={(element) => { labels.current[`${device.id}-${part.id}`] = element; }}><span>{t(part.label)}</span></li>)}</ul>
-            <div className="gear-apart"><h3>{t("What is inside")}</h3><dl>{device.parts.map((part) => <div key={part.id}><dt>{t(part.label)}</dt><dd>{t(part.detail)}</dd></div>)}</dl></div>
-            <div className="gear-place"><h3>{t(device.place)}</h3><p>{t(device.placeDetail)}</p></div>
-          </div>
-        </div>
-        <div className="gear-specs">
-          <h3>{t("{device} in detail", { device: `X_Farm ${device.name}` })}</h3>
-          <dl>{device.specs.map((spec) => <div key={spec.label}><dt>{t(spec.label)}</dt><dd>{t(spec.value)}</dd></div>)}</dl>
-          <div className="gear-safety"><h4>{t("Built to fail safely")}</h4><ul>{device.safety.map((rule) => <li key={rule}>{t(rule)}</li>)}</ul></div>
-        </div>
-      </article>)}
-
-      <section className="gear-loop" data-stage="loop" data-on={active === "loop"} aria-labelledby="loop-title">
+      {devices.map((device, index) => <DeviceStory key={device.id} device={device} active={active === device.id} near={Math.abs(index + 1 - current) <= 1} phase={phase} position={positions[device.id]} />)}
+      <section className="gear-loop" data-stage="loop" aria-labelledby="loop-title">
         <h2 id="loop-title">{t("They work as a team")}</h2>
         <ol>{loop.map((step) => <li key={step.title}><b>{t(step.title)}</b><span>{t(step.detail)}</span></li>)}</ol>
-        <div className="site-cta"><Link className="site-button site-button-large" href="/farm">{t("Try the rules in the simulation")}</Link></div>
+        <div className="site-cta"><Link className="site-button site-button-large" href="/farm">{t("Try it in the virtual greenhouse")}</Link></div>
       </section>
     </main>
     <SiteFooter />
