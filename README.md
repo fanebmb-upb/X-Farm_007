@@ -8,7 +8,7 @@ Open the public app at <https://x-farm-007-psi.vercel.app>. The source for the d
 
 ## Pages
 
-- `/`: home page with a playable 3D greenhouse
+- `/`: home page with a rendered greenhouse you can move through the day
 - `/hardware`: the Node, Flow, and Climate device concepts ([notes](docs/hardware.md))
 - `/farm`: the farm app
 

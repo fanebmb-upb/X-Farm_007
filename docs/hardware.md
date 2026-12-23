@@ -1,6 +1,6 @@
 # X_Farm hardware concepts
 
-Three devices designed by the X_Farm team and shown on `/hardware`. They are **concept designs**: nothing has been built, measured, or certified, and the app still runs on simulated sensors only. The 3D models are generated in `lib/scene/devices.ts`; they are for presentation, not manufacturing files.
+Three devices designed by the X_Farm team and shown on `/hardware`. They are **concept designs**: nothing has been built, measured, or certified, and the app still runs on simulated sensors only. The 3D models are generated in `tools/render/devices.py`; they are for presentation, not manufacturing files.
 
 | Device | Job | Planned parts | Covers these app measurements |
 | --- | --- | --- | --- |
