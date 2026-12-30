@@ -23,7 +23,7 @@ import {
 } from "./mock-data.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
-export const INITIAL_TIME = "2026-10-30T00:00:00.000Z";
+export const INITIAL_TIME = "2026-10-30T09:00:00.000Z";
 const HISTORY_PERIOD_HOURS = { day: 24, week: 24 * 7, month: HISTORY_HOURS } as const;
 const plantTargetMetrics: PlantTargetMetric[] = ["soil-moisture", "air-temperature", "humidity", "light"];
 

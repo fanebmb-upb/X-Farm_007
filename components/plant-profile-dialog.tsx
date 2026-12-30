@@ -63,14 +63,17 @@ export function PlantProfileDialog({ plant, initialSpeciesId = "tomato", current
       <section className="plant-modal plant-profile-modal" role="dialog" aria-modal="true" aria-labelledby="plant-profile-heading">
         <div className="modal-heading"><div><span className="modal-kicker">{plant ? t("Plant profile") : t("New virtual plant")}</span><h2 id="plant-profile-heading">{plant ? t("Edit plant") : t("Add a plant")}</h2></div><button className="icon-button" onClick={onClose} aria-label={t("Close dialog")}><Icon name="close" size={19} /></button></div>
         {plant && <div className="profile-progress"><div><span>{t("Estimated growth")}</span><strong>{plant.growthProgress.toFixed(0)}%</strong></div><div className="progress-track"><span style={{ width: `${plant.growthProgress}%` }} /></div></div>}
-        <form onSubmit={submit}>
+        <form onSubmit={submit} onInvalidCapture={(event) => { const hidden = (event.target as HTMLElement).closest("details"); if (hidden) hidden.open = true; }}>
           <div className="plant-form-grid">
-            <label className="form-field">{t("Plant name")}<input required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder={t("e.g. Balcony tomatoes")} /></label>
             <label className="form-field">{t("Species")}<select value={speciesId} onChange={(event) => changeSpecies(event.target.value as PlantSpeciesId)}>{sortedCrops.map((id) => <option key={id} value={id}>{cropCatalog[id].name[locale]}</option>)}<option value="custom">{cropCatalog.custom.name[locale]}</option></select></label>
-            <label className="form-field">{t("Type (cultivar)")}<input maxLength={80} value={variety} onChange={(event) => setVariety(event.target.value)} placeholder={t("e.g. {example}", { example })} /><span className="field-hint">{t("The named type you planted, as on the seed packet")}</span></label>
-            <label className="form-field">{t("Scientific name")}<input maxLength={150} value={scientificName} onChange={(event) => setScientificName(event.target.value)} /></label>
+            <label className="form-field">{t("Plant name")}<input required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder={t("e.g. Balcony tomatoes")} /></label>
             <label className="form-field">{t("Planting date")}<input type="date" required max={currentDate.slice(0, 10)} value={plantingDate} onChange={(event) => setPlantingDate(event.target.value)} /></label>
             <label className="form-field">{t("Growth stage")}<select value={stage} onChange={(event) => setStage(event.target.value as GrowthStage)}>{stageOptions.map((option) => <option key={option} value={option}>{t(option)}</option>)}</select></label>
+          </div>
+          <details className="advanced"><summary>{t("More options")}</summary>
+          <div className="plant-form-grid">
+            <label className="form-field">{t("Type (cultivar)")}<input maxLength={80} value={variety} onChange={(event) => setVariety(event.target.value)} placeholder={t("e.g. {example}", { example })} /><span className="field-hint">{t("The named type you planted, as on the seed packet")}</span></label>
+            <label className="form-field">{t("Scientific name")}<input maxLength={150} value={scientificName} onChange={(event) => setScientificName(event.target.value)} /></label>
           </div>
           <fieldset className="targets-fieldset irrigation-fieldset"><legend>{t("Watering")}</legend>
             <p className="irrigation-estimate"><strong>{t("Every {hours} h", { hours: irrigationMode === "manual" ? irrigationIntervalHours : estimate.hours })}</strong>{irrigationMode === "auto" ? t("Calculated by X_Farm from the species, growth stage, and current air temperature and humidity. It updates as conditions change.") : t("Your own interval. X_Farm would suggest every {hours} h right now.", { hours: estimate.hours })}</p>
@@ -78,6 +81,7 @@ export function PlantProfileDialog({ plant, initialSpeciesId = "tomato", current
             {irrigationMode === "manual" && <label className="form-field irrigation-manual">{t("Hours between watering")}<NumberInput min="1" max="168" required value={irrigationIntervalHours} onValueChange={setIrrigationIntervalHours} /></label>}
           </fieldset>
           <fieldset className="targets-fieldset"><legend>{t("Preferred growing conditions")}</legend><div className="target-editor-grid">{targetFields.map((field) => <div className="target-editor" key={field.metric}><span>{t(field.title)}</span><div className="target-range-fields"><label><span className="sr-only">{t("{metric} minimum", { metric: t(field.title) })}</span><NumberInput required min={field.min} max={field.max} step={field.step} value={targets[field.metric].min} onValueChange={(value) => updateTarget(field.metric, "min", value)} /></label><small>–</small><label><span className="sr-only">{t("{metric} maximum", { metric: t(field.title) })}</span><NumberInput required min={field.min} max={field.max} step={field.step} value={targets[field.metric].max} onValueChange={(value) => updateTarget(field.metric, "max", value)} /></label><em>{field.unit}</em></div></div>)}</div></fieldset>
+          </details>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="modal-actions"><Button variant="secondary" onClick={onClose}>{t("Cancel")}</Button><Button type="submit"><Icon name="check" size={17} />{plant ? t("Save profile") : t("Create plant")}</Button></div>
         </form>

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AnalyticsChart } from "@/components/analytics-chart";
-import { DashboardOverview } from "@/components/dashboard-overview";
+import { FarmHome } from "@/components/farm-home";
 import { WelcomeScreen } from "@/components/welcome-screen";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { NumberInput } from "@/components/ui/number-input";
+import { PlantPicture } from "@/components/plant-picture";
 import { PlantProfileDialog } from "@/components/plant-profile-dialog";
 import { AuthControl } from "@/components/auth-control";
 import { AccountSyncControl } from "@/components/account-sync-control";
@@ -21,20 +22,21 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { navigationItems, sensorDefinitions, SIMULATION_STORAGE_KEY, type AutomationRules, type AutomationState, type FarmEvent, type NavigationId, type Plant, type PlantDraft, type PlantSpeciesId, type SensorReading, type SimulationState } from "@/lib/mock-data";
 import { advanceSimulation, createInitialSimulationState, getAlerts, getPeriodSamples, getPlantHealth, irrigateSimulation, parseSimulationState, savePlantProfile, serializeSimulationState, setActuatorOverride, updateAutomationRules, validateAutomationRules } from "@/lib/simulation";
 import { cropCatalog } from "@/lib/crops";
+import { TextSizeToggle } from "@/components/text-size-toggle";
 import { useI18n, LanguageToggle } from "@/components/i18n-provider";
 
 type AnalyticsPeriod = "day" | "week" | "month";
 type ProfileDialogState = "closed" | "new" | Plant;
 type PersistenceState = "loading" | "saved" | "unavailable" | "reset";
 
-// The tools on the right, grouped by what people are trying to do.
-const navigationGroups: Array<{ label: string; items: NavigationId[] }> = [
-  { label: "Overview", items: ["dashboard"] },
-  { label: "Grow", items: ["plants", "care", "library"] },
-  { label: "Understand", items: ["analytics", "assistant", "finance"] },
-  { label: "Control", items: ["automation", "weather"] },
-  { label: "App", items: ["settings", "how-it-works"] },
+// Four places cover everyday use; everything else waits behind "More", each with a short explanation.
+const mainSections: Array<{ id: NavigationId; label: string; icon: IconName }> = [
+  { id: "dashboard", label: "Home", icon: "home" },
+  { id: "plants", label: "Plants", icon: "leaf" },
+  { id: "weather", label: "Weather", icon: "cloud" },
+  { id: "assistant", label: "Ask", icon: "sparkles" },
 ];
+const moreSections: NavigationId[] = ["care", "library", "analytics", "automation", "finance", "settings", "how-it-works"];
 const sectionDescriptions: Record<NavigationId, string> = {
   dashboard: "Monitor your plants, sensors, and automation in one place.",
   plants: "Manage plant profiles, growth stages, and preferred conditions.",
@@ -63,7 +65,7 @@ export function FarmDashboard() {
   const [newPlantSpecies, setNewPlantSpecies] = useState<PlantSpeciesId>("tomato");
   const [selectedSensorId, setSelectedSensorId] = useState("virtual-soil-moisture-01");
   const [analyticsPeriod, setAnalyticsPeriod] = useState<AnalyticsPeriod>("day");
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
   const [persistenceState, setPersistenceState] = useState<PersistenceState>("loading");
   const [welcomeActive, setWelcomeActive] = useState(true);
@@ -131,13 +133,14 @@ export function FarmDashboard() {
 
   function selectSection(section: NavigationId) {
     setActiveSection(section);
-    setMobileNavOpen(false);
+    setMoreOpen(false);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function saveProfile(draft: PlantDraft) {
     setSimulation(savePlantProfile(simulation, draft));
     setProfileDialog("closed");
-    setActiveSection("plants");
+    setActiveSection("dashboard");
   }
 
   function irrigate() {
@@ -158,21 +161,26 @@ export function FarmDashboard() {
   return (
     <div className="app-shell">
       {welcomeActive && <WelcomeScreen plantCount={simulation.plants.length} attentionCount={attentionCount} onDone={finishWelcome} />}
-      {mobileNavOpen && <button className="mobile-backdrop" onClick={() => setMobileNavOpen(false)} aria-label={t("Close navigation")} />}
 
       <main className={`main-area${welcomeActive ? " main-area-waiting" : " main-area-ready"}`} id="dashboard">
         <header className="topbar">
-          <Link className="topbar-brand" href="/" aria-label={t("X Farm home")}><Icon name="sprout" size={22} /><span>X_Farm</span></Link>
-          <div className="topbar-actions"><span className="simulated-label" title={t("Sensor readings and virtual actions are simulated; weather data is forecast-based.")}><span className="sim-dot" />{t("Simulated")}</span><LanguageToggle /><ThemeToggle /><AuthControl /><button className="icon-button menu-button" onClick={() => setMobileNavOpen(true)} aria-label={t("Open navigation")}><span className="menu-lines" /></button></div>
+          <Link className="topbar-brand" href="/" aria-label={t("X Farm home")}><Icon name="sprout" size={26} /><span>X_Farm</span></Link>
+          <nav className="main-nav" aria-label={t("Main navigation")}>
+            {mainSections.map((item) => <button type="button" key={item.id} onClick={() => selectSection(item.id)} aria-current={!moreOpen && activeSection === item.id ? "page" : undefined}><Icon name={item.icon} size={24} /><span>{t(item.label)}</span></button>)}
+            <button type="button" aria-expanded={moreOpen} aria-controls="more-panel" onClick={() => setMoreOpen((current) => !current)} aria-current={moreOpen || moreSections.includes(activeSection) ? "page" : undefined}><Icon name="menu" size={24} /><span>{t("More")}</span></button>
+          </nav>
+          <div className="topbar-actions"><LanguageToggle /><AuthControl /></div>
         </header>
-        <div className="content-wrap">
-          <header className="page-header">
-            <div className="page-heading"><h1>{activeSection === "dashboard" ? t("Your farm") : pageTitleText}</h1>{activeSection !== "dashboard" && <p>{t(sectionDescriptions[activeSection])}</p>}</div>
-          </header>
+        {moreOpen && <div className="more-panel" id="more-panel">
+          <div className="more-settings"><h2>{t("Display")}</h2><TextSizeToggle /><ThemeToggle /></div>
+          <ul>{moreSections.map((id) => { const item = navigationItems.find((entry) => entry.id === id); return item && <li key={id}><button type="button" onClick={() => selectSection(id)}><Icon name={item.icon as IconName} size={26} /><span><b>{t(item.label)}</b><small>{t(sectionDescriptions[id])}</small></span></button></li>; })}</ul>
+        </div>}
+        <div className="content-wrap" hidden={moreOpen}>
+          {activeSection !== "dashboard" && <header className="page-header"><div className="page-heading"><h1>{activeSection === "plants" ? t("My plants") : pageTitleText}</h1><p>{t(sectionDescriptions[activeSection])}</p></div>{activeSection === "plants" && <Button onClick={() => setProfileDialog("new")}><Icon name="plus" size={20} />{t("Add a plant")}</Button>}</header>}
 
           <div className="section-stage" key={activeSection}>
           {activeSection === "dashboard" ? (
-            <DashboardOverview simulation={simulation} alerts={alerts} plants={displayedPlants} running={simulationRunning} ready={storageReady} onToggleRunning={() => setSimulationRunning((current) => !current)} onIrrigate={irrigate} onActuator={(actuator, value) => setSimulation((current) => setActuatorOverride(current, actuator, value))} onNavigate={selectSection} onOpenPlant={setProfileDialog} onAddPlant={() => setProfileDialog("new")} />
+            <FarmHome simulation={simulation} alerts={alerts} plants={displayedPlants} running={simulationRunning} ready={storageReady} onToggleRunning={() => setSimulationRunning((current) => !current)} onIrrigate={irrigate} onActuator={(actuator, value) => setSimulation((current) => setActuatorOverride(current, actuator, value))} onNavigate={selectSection} onOpenPlant={setProfileDialog} onAddPlant={() => setProfileDialog("new")} />
           ) : activeSection === "plants" ? (
             <section className="full-section"><div className="panel-heading"><div className="section-heading"><Icon name="leaf" size={19} /><h2>{t("Plant Profiles")}</h2></div><span className="muted-count">{t("{count} plants", { count: simulation.plants.length })}</span></div><PlantTable plants={displayedPlants} onSelect={setProfileDialog} /><p className="section-note">{t("Plant profiles and simulation history are saved in this browser.")}</p></section>
           ) : activeSection === "analytics" ? (
@@ -202,25 +210,6 @@ export function FarmDashboard() {
         </div>
       </main>
 
-      <aside className={`tools-rail${mobileNavOpen ? " tools-rail-open" : ""}${welcomeActive ? " tools-rail-waiting" : ""}`} aria-label={t("Tools")}>
-        <div className="tools-rail-head"><span>{t("Tools")}</span><button className="icon-button tools-rail-close" onClick={() => setMobileNavOpen(false)} aria-label={t("Close navigation")}><Icon name="close" size={18} /></button></div>
-        <Button className="tools-add" onClick={() => { setMobileNavOpen(false); setProfileDialog("new"); }}><Icon name="plus" size={17} />{t("Add Plant")}</Button>
-        <nav className="tools-nav" aria-label={t("Main navigation")}>
-          {navigationGroups.map((group) => <div className="tools-group" key={group.label}>
-            <span className="tools-group-label">{t(group.label)}</span>
-            {group.items.map((id) => {
-              const item = navigationItems.find((entry) => entry.id === id);
-              if (!item) return null;
-              return <button key={item.id} onClick={() => selectSection(item.id)} className={`tool-item${activeSection === item.id ? " tool-item-active" : ""}`} aria-current={activeSection === item.id ? "page" : undefined}><Icon name={item.icon as Parameters<typeof Icon>[0]["name"]} size={18} /><span>{t(item.label)}</span>{item.id === "dashboard" && alerts.some((alert) => alert.tone !== "info") && <span className="tool-badge">{alerts.filter((alert) => alert.tone !== "info").length}</span>}</button>;
-            })}
-          </div>)}
-        </nav>
-        <div className="tools-clock">
-          <span><Icon name="clock" size={15} />{formatDate(simulation.currentTime, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
-          <button type="button" className="tools-clock-toggle" disabled={!storageReady} onClick={() => setSimulationRunning((current) => !current)} aria-label={simulationRunning ? t("Pause simulation") : t("Start simulation")}><Icon name={simulationRunning ? "pause" : "play"} size={14} /></button>
-        </div>
-      </aside>
-
       {showProfileDialog && <PlantProfileDialog key={profilePlant?.id ?? `new-plant-${newPlantSpecies}`} plant={profilePlant} initialSpeciesId={newPlantSpecies} currentDate={currentDate} readings={simulation.readings} onClose={() => { setProfileDialog("closed"); setNewPlantSpecies("tomato"); }} onSave={saveProfile} />}
     </div>
   );
@@ -229,7 +218,7 @@ export function FarmDashboard() {
 function PlantTable({ plants, onSelect }: { plants: Array<Plant & { health: string }>; onSelect: (plant: Plant) => void }) {
   const { t, formatDate } = useI18n();
   if (plants.length === 0) return <div className="empty-state"><Icon name="sprout" size={22} /><span>{t("No plants in this zone yet. Add a virtual plant to get started.")}</span></div>;
-  return <div className="table-scroll"><table className="data-table plant-table"><thead><tr><th>{t("Plant")}</th><th>{t("Growth Stage")}</th><th>{t("Growth")}</th><th>{t("Health")}</th><th>{t("Last Watered")}</th><th><span className="sr-only">{t("Edit profile")}</span></th></tr></thead><tbody>{plants.map((plant) => <tr key={plant.id}><td><span className="plant-cell"><span className="plant-emoji" aria-hidden="true">{cropCatalog[plant.speciesId].emoji}</span><span><b>{plant.name}</b><small>{plant.variety || plant.scientificName}</small></span></span></td><td><span className="stage-cell"><Icon name="sprout" size={16} />{t(plant.stage)}</span></td><td><span className="plant-growth"><span className="progress-track"><span style={{ width: `${plant.growthProgress}%` }} /></span><small>{plant.growthProgress.toFixed(0)}%</small></span></td><td><span className={`health-label${plant.health === "Needs attention" ? " health-label-warning" : ""}`}><span />{t(plant.health)}</span></td><td>{formatDate(plant.lastWateredAt, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</td><td><button className="row-action" aria-label={t("Edit {name} profile", { name: plant.name })} onClick={() => onSelect(plant)}><Icon name="chevron" size={16} className="row-chevron" /></button></td></tr>)}</tbody></table></div>;
+  return <div className="table-scroll"><table className="data-table plant-table"><thead><tr><th>{t("Plant")}</th><th>{t("Growth Stage")}</th><th>{t("Growth")}</th><th>{t("Health")}</th><th>{t("Last Watered")}</th><th><span className="sr-only">{t("Edit profile")}</span></th></tr></thead><tbody>{plants.map((plant) => <tr key={plant.id} onClick={() => onSelect(plant)}><td><span className="plant-cell"><PlantPicture species={plant.speciesId} progress={plant.growthProgress} sizes="72px" /><span><b>{plant.name}</b><small>{plant.variety || plant.scientificName}</small></span></span></td><td><span className="stage-cell"><Icon name="sprout" size={16} />{t(plant.stage)}</span></td><td><span className="plant-growth"><span className="progress-track"><span style={{ width: `${plant.growthProgress}%` }} /></span><small>{plant.growthProgress.toFixed(0)}%</small></span></td><td><span className={`health-label${plant.health === "Needs attention" ? " health-label-warning" : ""}`}><span />{t(plant.health)}</span></td><td>{formatDate(plant.lastWateredAt, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</td><td><button className="row-action" aria-label={t("Edit {name} profile", { name: plant.name })} onClick={(event) => { event.stopPropagation(); onSelect(plant); }}><Icon name="chevron" size={16} className="row-chevron" /></button></td></tr>)}</tbody></table></div>;
 }
 
 function EventList({ events }: { events: FarmEvent[] }) {

@@ -7,10 +7,10 @@ export type Mission = { id: string; title: string; hint: string; section: Naviga
 export function getMissions(state: SimulationState): Mission[] {
   const healthy = state.plants.length > 0 && state.plants.every((plant) => getPlantHealth(plant, state.readings) === "Healthy");
   return [
-    { id: "clock", title: "Start the clock", hint: "Run the simulation and watch the soil dry", section: "dashboard", done: Date.parse(state.currentTime) > Date.parse(INITIAL_TIME) },
-    { id: "water", title: "Water the beds", hint: "Bring the soil back into range", section: "dashboard", done: state.automation.resources.waterLiters > 0 },
+    { id: "clock", title: "Start time in the greenhouse", hint: "Press Start time and see how the soil dries out", section: "dashboard", done: Date.parse(state.currentTime) > Date.parse(INITIAL_TIME) },
+    { id: "water", title: "Water the plants", hint: "Press Water now to bring the soil back to the right moisture", section: "dashboard", done: state.automation.resources.waterLiters > 0 },
     { id: "plant", title: "Grow a fourth plant", hint: "Pick one from the plant library", section: "library", done: state.plants.length > 3 },
     { id: "rule", title: "Set your own rule", hint: "Change a limit and save it", section: "automation", done: state.events.some((event) => event.event === "Automation rules updated") },
-    { id: "healthy", title: "Keep every plant healthy", hint: "All plants inside their target ranges", section: "care", done: healthy },
+    { id: "healthy", title: "Keep every plant healthy", hint: "Follow the advice at the top of the page", section: "care", done: healthy },
   ];
 }

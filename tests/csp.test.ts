@@ -7,6 +7,8 @@ test("production policy only runs scripts carrying the request nonce", () => {
   assert.match(csp, /script-src 'self' 'nonce-abc123' 'strict-dynamic'(;|$)/);
   assert.doesNotMatch(csp, /unsafe-eval/);
   assert.match(csp, /connect-src 'self' https:\/\/project\.supabase\.co wss:\/\/project\.supabase\.co/);
+  assert.match(csp, /img-src 'self' data: blob:;/);
+  assert.match(csp, /media-src 'self' https:\/\/d8j0ntlcm91z4\.cloudfront\.net https:\/\/d2ol7oe51mr4n9\.cloudfront\.net;/);
   for (const directive of ["object-src 'none'", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "upgrade-insecure-requests"]) assert.ok(csp.includes(directive), directive);
 });
 

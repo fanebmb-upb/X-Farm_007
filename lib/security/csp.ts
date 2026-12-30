@@ -3,6 +3,8 @@
 // Scripts run only when they come from this site and carry the request's nonce,
 // so injected markup cannot execute JavaScript even if it reached the page.
 
+import { CLIP_HOSTS } from "../clips.ts";
+
 export function createNonce() {
   return Buffer.from(crypto.randomUUID()).toString("base64");
 }
@@ -25,6 +27,7 @@ export function buildContentSecurityPolicy(nonce: string, { isDev, supabaseUrl }
     // React style attributes (progress bars, animation delays) need inline styles; styles cannot run code.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
+    `media-src 'self' ${CLIP_HOSTS.join(" ")}`,
     "font-src 'self'",
     `connect-src ${["'self'", ...supabaseOrigins(supabaseUrl), ...(isDev ? ["ws:"] : [])].join(" ")}`,
     "object-src 'none'",

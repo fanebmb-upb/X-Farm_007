@@ -14,8 +14,8 @@ const archivo = localFont({ src: "./fonts/archivo-latin.woff2", variable: "--fon
 const archivoExt = localFont({ src: "./fonts/archivo-latin-ext.woff2", variable: "--font-archivo-ext", weight: "100 900", display: "swap", adjustFontFallback: false, declarations: [{ prop: "font-stretch", value: "62% 125%" }] });
 
 export const metadata: Metadata = {
-  title: "X_Farm | O seră ca într-un joc",
-  description: "Cultivați plante virtuale într-o seră 3D: udare, lumină, ventilație și automatizare simulate cu X_Farm.",
+  title: "X_Farm | Agricultură de precizie",
+  description: "X_Farm urmărește solul, aerul, lumina și apa, explică simplu ce au nevoie plantele și automatizează îngrijirea lor.",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

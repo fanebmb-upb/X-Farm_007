@@ -32,5 +32,5 @@ export function ThemeToggle() {
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }
 
-  return <button className="theme-toggle" type="button" onClick={toggle} aria-label={label} title={label}><Icon name={theme === "dark" ? "sun" : "moon"} size={17} /></button>;
+  return <button className="theme-toggle" type="button" onClick={toggle} ><Icon name={theme === "dark" ? "sun" : "moon"} size={22} />{label}</button>;
 }
