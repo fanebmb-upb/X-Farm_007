@@ -901,7 +901,7 @@ h1, h2, h3, .welcome-screen h1, .metric-tile strong, .health-ring-number { font-
 .welcome-enter { margin-top: 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); padding: 10px 20px; color: var(--ink); font-size: 15px; font-weight: 600; opacity: 0; animation: rise .8s var(--ease-out) 1.05s forwards; transition: border-color .2s ease, transform .2s var(--ease-out); }
 .welcome-enter:hover { border-color: var(--leaf); transform: translateY(-1px); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.welcome-out { animation: welcome-leave .65s var(--ease-out) forwards; pointer-events: none; }
+.welcome-out { animation: welcome-leave .9s var(--ease-out) forwards; pointer-events: none; }
 @keyframes welcome-leave { to { opacity: 0; transform: scale(1.06); filter: blur(4px); } }
 
 /* The dashboard waits behind the greeting, then settles into place as it leaves. */

@@ -921,4 +921,7 @@ export const ro: Record<string, string> = {
   "The air is too humid for: {plant}.": "Aerul este prea umed pentru: {plant}.",
   "There is not enough light for: {plant}.": "Nu este destulă lumină pentru: {plant}.",
   "More options": "Mai multe opțiuni",
+  "A flight through the greenhouse": "Un zbor prin seră",
+  "Stops": "Opriri",
+  "Start": "Început",
 };

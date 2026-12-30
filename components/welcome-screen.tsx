@@ -54,12 +54,12 @@ export function WelcomeScreen({ plantCount, attentionCount, onDone }: { plantCou
   useEffect(() => {
     if (phase === "hidden") return;
     if (phase === "out") {
-      const timer = window.setTimeout(onDone, 650);
+      const timer = window.setTimeout(onDone, 900);
       return () => window.clearTimeout(timer);
     }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const leave = () => setPhase("out");
-    const timer = window.setTimeout(leave, reduced ? 1400 : 2900);
+    const timer = window.setTimeout(leave, reduced ? 5000 : 6500);
     window.addEventListener("keydown", leave);
     return () => { window.clearTimeout(timer); window.removeEventListener("keydown", leave); };
   }, [phase, onDone]);
