@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { GREENHOUSE_HOURS, greenhouseLayers } from "@/lib/greenhouse-view";
 
-const picture = (name: string) => ({ src: `/media/greenhouse-${name}-1280.webp`, srcSet: `/media/greenhouse-${name}-1280.webp 1280w, /media/greenhouse-${name}-2560.webp 2560w` });
+const picture = (name: string) => ({ src: `/media/greenhouse-${name}-1280.webp`, srcSet: `/media/greenhouse-${name}-1280.webp 1280w, /media/greenhouse-${name}-2048.webp 2048w` });
 
 /** One greenhouse rendered at four hours, blended by time, with the grow lights as a separate layer of light. */
 export function Greenhouse({ hour, lamps, sizes = "100vw", eager = false }: { hour: number; lamps: boolean; sizes?: string; eager?: boolean }) {

@@ -2,20 +2,22 @@
 
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
+import { AmbientClip } from "@/components/ambient-clip";
 import { Greenhouse } from "@/components/greenhouse";
 import { useI18n } from "@/components/i18n-provider";
 import { PlantPicture } from "@/components/plant-picture";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { cropCatalog } from "@/lib/crops";
+import type { ClipId } from "@/lib/clips";
 import { initialPlants, type PlantSpeciesId, type SensorMetricId } from "@/lib/mock-data";
 import { generateReadingsAt } from "@/lib/simulation";
 
-const chapters = [
+const chapters: Array<{ id: string; clip?: ClipId; title: string; lead: string; detail: string }> = [
   { id: "soil", title: "Soil", lead: "Know when to water, and when to wait.", detail: "X_Farm follows moisture, temperature, pH and nutrients in the root zone, and warns you before the leaves show it." },
-  { id: "water", title: "Water", lead: "Every litre goes where it is needed.", detail: "Watering starts only when the soil asks for it. You always see how much water was used and how much is left in the tank." },
-  { id: "air", title: "Air", lead: "The greenhouse cools itself.", detail: "You choose the highest temperature you accept. When it is passed, ventilation starts and X_Farm notes why." },
-  { id: "light", title: "Light", lead: "Grow lights cover what the sun misses.", detail: "During the day X_Farm compares the light with your target and switches the lamps on when there is not enough." },
+  { id: "water", clip: "water", title: "Water", lead: "Every litre goes where it is needed.", detail: "Watering starts only when the soil asks for it. You always see how much water was used and how much is left in the tank." },
+  { id: "air", clip: "climate", title: "Air", lead: "The greenhouse cools itself.", detail: "You choose the highest temperature you accept. When it is passed, ventilation starts and X_Farm notes why." },
+  { id: "light", clip: "light", title: "Light", lead: "Grow lights cover what the sun misses.", detail: "During the day X_Farm compares the light with your target and switches the lamps on when there is not enough." },
 ];
 
 const measured: Array<{ metric: SensorMetricId; label: string; unit: string; icon: IconName }> = [
@@ -80,10 +82,10 @@ export function HomePage() {
     <SiteHeader current="home" />
     <main>
       <section className="hero" aria-labelledby="hero-title">
-        <picture className="hero-photo">
+        <div className="hero-photo"><picture>
           <source media="(max-aspect-ratio: 1/1)" srcSet="/media/hero-tall-900.webp 900w, /media/hero-tall-1440.webp 1440w" sizes="100vw" />
-          <img src="/media/node-place-1920.webp" srcSet="/media/node-place-1280.webp 1280w, /media/node-place-1920.webp 1920w, /media/node-place-3840.webp 3840w" sizes="max(100vw, 178vh)" alt={t("Concept image: the X_Farm Node sensor in a greenhouse bed")} fetchPriority="high" />
-        </picture>
+          <img src="/media/node-place-1920.webp" srcSet="/media/node-place-1280.webp 1280w, /media/node-place-1920.webp 1920w, /media/node-place-2560.webp 2560w" sizes="max(100vw, 178vh)" alt={t("Concept image: the X_Farm Node sensor in a greenhouse bed")} fetchPriority="high" />
+        </picture><AmbientClip id="hero" when="(min-aspect-ratio: 1/1)" /><AmbientClip id="hero-tall" when="(max-aspect-ratio: 1/1)" /></div>
         <div className="hero-copy">
           <h1 id="hero-title">{t("Precision agriculture, for everyone")}</h1>
           <p>{t("X_Farm watches the soil, air, light and water, explains in plain words what your plants need, and automates their care.")}</p>
@@ -94,7 +96,7 @@ export function HomePage() {
       <GreenhouseDay />
 
       <div className="chapters">{chapters.map((chapter) => <section key={chapter.id} className="chapter" aria-labelledby={`${chapter.id}-title`}>
-        <picture><img src={`/media/${chapter.id}-1280.webp`} srcSet={`/media/${chapter.id}-1280.webp 1280w, /media/${chapter.id}-2560.webp 2560w`} sizes="max(100vw, 178vh)" alt="" loading="lazy" decoding="async" /></picture>
+        <div className={`photo photo-${chapter.id}`}><img src={`/media/${chapter.id}-1280.webp`} srcSet={`/media/${chapter.id}-1280.webp 1280w, /media/${chapter.id}-2560.webp 2560w`} sizes="max(100vw, 178vh)" alt="" loading="lazy" decoding="async" />{chapter.clip && <AmbientClip id={chapter.clip} />}</div>
         <div><h2 id={`${chapter.id}-title`}>{t(chapter.title)}</h2><p className="chapter-lead">{t(chapter.lead)}</p><p>{t(chapter.detail)}</p></div>
       </section>)}</div>
 
@@ -122,7 +124,7 @@ export function HomePage() {
       </section>
 
       <section className="start" aria-labelledby="start-title">
-        <picture><img src="/media/greenhouse-dawn-1280.webp" srcSet="/media/greenhouse-dawn-1280.webp 1280w, /media/greenhouse-dawn-2560.webp 2560w" sizes="max(100vw, 178vh)" alt="" loading="lazy" decoding="async" /></picture>
+        <picture><img src="/media/greenhouse-dawn-1280.webp" srcSet="/media/greenhouse-dawn-1280.webp 1280w, /media/greenhouse-dawn-2048.webp 2048w" sizes="max(100vw, 178vh)" alt="" loading="lazy" decoding="async" /></picture>
         <h2 id="start-title">{t("Start with a virtual greenhouse")}</h2>
         <p>{t("No account needed. Your farm is saved in this browser.")}</p>
         <Link className="site-button site-button-large" href="/farm">{t("Open my farm")}</Link>

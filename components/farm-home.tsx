@@ -76,18 +76,18 @@ export function FarmHome({ simulation, alerts, plants, running, ready, onToggleR
         <h1 id="home-title">{plants.length === 0 ? t("Add your first plant") : t(advice[step].title)}</h1>
         <p>{plants.length === 0 ? t("Choose a plant and we will show you how to look after it.") : main ? reason ? t(reason, { plant: main.params?.plant ?? "" }) : describeAlert(main, locale).title : t("There is nothing you need to do now.")}</p>
         {plants.length === 0
-          ? <button type="button" className="big-button" onClick={onAddPlant}><Icon name="plus" size={24} />{t("Add a plant")}</button>
-          : button && <button type="button" className="big-button" disabled={!ready} onClick={acts[step]}>{step === "water" && <Icon name="droplet" size={24} />}{t(button)}</button>}
+          ? <button type="button" className="big-button" onClick={onAddPlant}><Icon name="plus" size={18} />{t("Add a plant")}</button>
+          : button && <button type="button" className="big-button" disabled={!ready} onClick={acts[step]}>{step === "water" && <Icon name="droplet" size={18} />}{t(button)}</button>}
       </div>
     </section>
 
     <section aria-labelledby="home-plants">
-      <div className="home-heading"><h2 id="home-plants">{t("My plants")}</h2><button type="button" className="quiet-button" onClick={onAddPlant}><Icon name="plus" size={20} />{t("Add a plant")}</button></div>
+      <div className="home-heading"><h2 id="home-plants">{t("My plants")}</h2><button type="button" className="quiet-button" onClick={onAddPlant}><Icon name="plus" size={16} />{t("Add a plant")}</button></div>
       <ul className="home-plants">{plants.map((plant) => {
         const problem = alerts.find((alert) => alert.plantId === plant.id && alert.tone !== "info");
         return <li key={plant.id}><button type="button" onClick={() => onOpenPlant(plant)}>
-          <PlantPicture species={plant.speciesId} progress={plant.growthProgress} sizes="(max-width: 640px) 40vw, 300px" />
-          <span className="home-plant-copy"><b>{plant.name}</b><span className={problem ? "verdict verdict-act" : "verdict"}><Icon name={problem ? "bell" : "check"} size={18} />{problem ? t("Needs attention") : t("Doing well")}</span><small>{t("Grown {percent}%", { percent: plant.growthProgress.toFixed(0) })}</small></span>
+          <PlantPicture species={plant.speciesId} progress={plant.growthProgress} sizes="160px" />
+          <span className="home-plant-copy"><b>{plant.name}</b><span className={problem ? "verdict verdict-act" : "verdict"}><Icon name={problem ? "bell" : "check"} size={14} />{problem ? t("Needs attention") : t("Doing well")}</span><small>{t("Grown {percent}%", { percent: plant.growthProgress.toFixed(0) })}</small></span>
         </button></li>;
       })}</ul>
     </section>
@@ -100,7 +100,7 @@ export function FarmHome({ simulation, alerts, plants, running, ready, onToggleR
         const at = (number: number) => Math.min(100, Math.max(0, ((number - low) / (high - low)) * 100));
         const shown = Number.isInteger(value) ? String(value) : value.toFixed(1);
         return <li key={metric} className={level === "low" || level === "high" ? "condition-act" : ""}>
-          <span className="condition-name"><Icon name={item.icon} size={22} />{t(item.label)}</span>
+          <span className="condition-name"><Icon name={item.icon} size={18} />{t(item.label)}</span>
           <strong>{t(item.words[level])}</strong>
           <span className="condition-bar" aria-hidden="true"><i style={{ left: `${at(range.min)}%`, right: `${100 - at(range.max)}%` }} /><em style={{ left: `${at(value)}%` }} /></span>
           <span className="condition-value">{shown}{unit === "%" ? "%" : ` ${unit}`} <small>{t("good: {min}–{max}", { min: range.min, max: range.max })}</small></span>
@@ -110,7 +110,7 @@ export function FarmHome({ simulation, alerts, plants, running, ready, onToggleR
 
     <section className="home-controls" aria-labelledby="home-controls-title">
       <h2 id="home-controls-title">{t("Controls")}</h2>
-      <div className="control"><span><b>{t("Watering")}</b><small>{t("Brings the soil back to the right moisture")}</small></span><button type="button" className="control-button" disabled={!ready} onClick={onIrrigate}><Icon name="droplet" size={22} />{t("Water now")}</button></div>
+      <div className="control"><span><b>{t("Watering")}</b><small>{t("Brings the soil back to the right moisture")}</small></span><button type="button" className="control-button" disabled={!ready} onClick={onIrrigate}><Icon name="droplet" size={18} />{t("Water now")}</button></div>
       {switches.map(({ actuator, label, detail }) => <div className="control" key={actuator}><span><b>{t(label)}</b><small>{t(detail)}</small></span><button type="button" role="switch" aria-checked={actuators[actuator]} aria-label={t(label)} className="switch" disabled={!ready} onClick={() => onActuator(actuator, !actuators[actuator])}><i aria-hidden="true" /><span>{actuators[actuator] ? t("On") : t("Off")}</span></button></div>)}
       <div className="control"><span><b>{t("Time in the greenhouse")}</b><small>{formatDate(simulation.currentTime, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false })}. {t("One hour passes every 3 seconds.")}</small></span><button type="button" className="control-button" disabled={!ready} onClick={onToggleRunning}><Icon name={running ? "pause" : "play"} size={20} />{running ? t("Stop time") : t("Start time")}</button></div>
     </section>

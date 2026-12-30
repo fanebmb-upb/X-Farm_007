@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
+import { AmbientClip } from "@/components/ambient-clip";
 import { DeviceSequence } from "@/components/device-sequence";
 import { useI18n } from "@/components/i18n-provider";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
@@ -119,7 +120,7 @@ function DeviceStory({ device, active, near, phase, position }: { device: Device
           <DeviceSequence id={device.id} position={position} near={near} />
           <ul className="gear-labels" aria-hidden="true">{device.parts.map((part) => spots[part.id] && <li key={part.id} data-part={part.id} style={{ left: `${spots[part.id][0] * 100}%`, top: `${spots[part.id][1] * 100}%` } as CSSProperties}><span>{t(part.label)}</span></li>)}</ul>
         </div>
-        <picture className="gear-photo"><img src={`/media/${device.id}-place-1920.webp`} srcSet={`/media/${device.id}-place-1280.webp 1280w, /media/${device.id}-place-1920.webp 1920w, /media/${device.id}-place-3840.webp 3840w`} sizes="max(100vw, 178vh)" alt="" loading="lazy" decoding="async" /></picture>
+        <div className="gear-photo"><img src={`/media/${device.id}-place-1920.webp`} srcSet={`/media/${device.id}-place-1280.webp 1280w, /media/${device.id}-place-1920.webp 1920w, /media/${device.id}-place-2560.webp 2560w`} sizes="max(100vw, 178vh)" alt="" loading="lazy" decoding="async" />{active && phase === "place" && <AmbientClip id={device.id} />}</div>
         <div className="gear-meet">
           <h2 id={`${device.id}-name`}>{device.name}</h2>
           <p className="gear-job">{t(device.job)}</p>
